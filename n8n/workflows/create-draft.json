@@ -1,0 +1,143 @@
+{
+  "name": "JobPilot: create Gmail draft",
+  "nodes": [
+    {
+      "id": "6e2ce872-fdd4-484e-8292-9ab94666fc0b",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -220
+      ],
+      "parameters": {
+        "content": "## JobPilot: create Gmail draft\nCreates a Gmail draft with the CV attached. It never sends: you send drafts yourself.",
+        "width": 520,
+        "height": 160
+      }
+    },
+    {
+      "id": "eec475a0-1ee2-41b7-a91e-1d07a0395829",
+      "name": "Create draft webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "1488e7bf-654c-4165-8335-39fcd5ba4055",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "create-draft",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "1e87fa15-d7d2-4291-b736-6b69499cb945",
+      "name": "CV to file",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "body.attachment_base64",
+        "binaryPropertyName": "cv",
+        "options": {
+          "fileName": "={{ $json.body.attachment_name || 'CV.pdf' }}",
+          "mimeType": "application/pdf"
+        }
+      }
+    },
+    {
+      "id": "bc67e147-738a-4b2b-88d3-1a677e2fe12e",
+      "name": "Create Gmail draft",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        520,
+        0
+      ],
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ $('Create draft webhook').item.json.body.subject }}",
+        "emailType": "text",
+        "message": "={{ $('Create draft webhook').item.json.body.body }}",
+        "options": {
+          "sendTo": "={{ $('Create draft webhook').item.json.body.to }}",
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {
+                "property": "cv"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "8056806b-c637-40fb-9de5-99abfdad8f7f",
+      "name": "Reply with draft id",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        780,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ draft_id: $json.id }) }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Create draft webhook": {
+      "main": [
+        [
+          {
+            "node": "CV to file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CV to file": {
+      "main": [
+        [
+          {
+            "node": "Create Gmail draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Gmail draft": {
+      "main": [
+        [
+          {
+            "node": "Reply with draft id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

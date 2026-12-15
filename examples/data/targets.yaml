@@ -1,0 +1,171 @@
+# Which jobs JobPilot keeps, and what the filter looks for. Edit here or on the Filters page
+# (saving there rewrites this file).
+#
+# Title rules (plain code, every source): a job is kept when no `exclude` word is in its
+# title, and an `ai` word is in it (or a `software` word together with an `entry_level`
+# word), and its location is allowed. Entries match at the start of a word; entries of up
+# to 4 characters (AI, KI, ML) must be the whole word.
+#
+# filter: what happens next for jobs from alerts, the watchlist and the BA search. The job
+# type (Werkstudent, internship, ...) is read from the title, the listing and the job text;
+# Claude then scores the fit against `looking_for`. Jobs below `min_fit` move to
+# "Filtered out" when auto_skip is true.
+#
+# arbeitsagentur: the Bundesagentur fuer Arbeit searches.
+
+ai:
+- AI
+- KI
+- ML
+- MLOps
+- artificial intelligence
+- künstliche intelligenz
+- machine learning
+- maschinelles lernen
+- deep learning
+- NLP
+- natural language
+- LLM
+- GenAI
+- generative
+- speech
+- ASR
+- conversational
+- voice
+- computer vision
+- perception
+- data scien
+- applied scien
+- research engineer
+- robotics
+- robot learning
+- RAG
+- agentic
+- agents
+software:
+- software engineer
+- software developer
+- softwareentwickl
+- software development
+- softwareentwicklung
+- backend
+- python
+entry_level:
+- junior
+- graduate
+- associate
+- entry
+- berufseinstieg
+- einsteiger
+- trainee
+- werkstudent
+- working student
+- student
+- intern
+- internship
+- praktikum
+- praktikant
+- thesis
+- abschlussarbeit
+- masterarbeit
+exclude:
+- senior
+- sr.
+- lead
+- principal
+- staff
+- head of
+- director
+- manager
+- vp
+- devops
+- sales
+- account executive
+- recruiter
+- java
+locations:
+  countries:
+  - germany
+  - deutschland
+  cities:
+  - berlin
+  - munich
+  - münchen
+  - muenchen
+  - hamburg
+  - cologne
+  - köln
+  - frankfurt
+  - stuttgart
+  - nuremberg
+  - nürnberg
+  - erlangen
+  - ulm
+  - garching
+  - walldorf
+  - unterföhring
+  - pullach
+  - herzogenaurach
+  - aachen
+  - heidelberg
+  - freiburg
+  - dresden
+  - bonn
+  - wolfsburg
+  - ingolstadt
+  - oberkochen
+  - waldkirch
+  - coburg
+  - kronberg
+  - wiesbaden
+  - metzingen
+  - riederich
+  - kemnath
+  - leipzig
+  - düsseldorf
+  - karlsruhe
+  - darmstadt
+  - mannheim
+  - hannover
+  - fürth
+  - schwabach
+  - bamberg
+  - unterschleißheim
+  - ismaning
+  - freising
+  - oberhaching
+  - gilching
+  remote_ok: true
+arbeitsagentur:
+  enabled: true
+  queries:
+  - Werkstudent KI
+  - Werkstudent Künstliche Intelligenz
+  - Werkstudent Machine Learning
+  - Werkstudent Data Science
+  - Werkstudent LLM
+  - Working Student AI
+  - Praktikum KI
+  - Praktikum Machine Learning
+  - Praktikum Data Science
+  - Internship AI
+  locations:
+  - Nürnberg
+  - Erlangen
+  - München
+  radius_km: 30
+  days: 7
+  remote_germany: true
+  max_per_query: 50
+filter:
+  job_types:
+  - werkstudent
+  - internship
+  - part_time
+  - full_time
+  looking_for: 'Working student (Werkstudent), internship (Praktikum), part-time jobs in AI: LLMs, agents
+    and agentic systems, NLP, speech, machine learning, data science, automation and AI-focused software
+    engineering, AI & Digital Transformation. Not pure web, DevOps, sales, finance or consulting roles
+    with AI only in the name.'
+  min_fit: 55
+  auto_skip: true

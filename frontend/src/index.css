@@ -1,0 +1,181 @@
+@import 'tailwindcss';
+
+/* JobPilot "flight deck" tokens.
+   Warm graphite instruments, one signal-orange accent for the agent and primary actions.
+   Cyan (cue) marks what waits on you, like crew-selected values on a cockpit display;
+   rose is a fault. Colours carry meaning only. */
+@theme {
+  --color-accent: oklch(0.75 0.175 52);
+  --color-accent-soft: oklch(0.75 0.175 52 / 0.14);
+  --color-cue-200: oklch(0.91 0.07 205);
+  --color-cue-300: oklch(0.86 0.1 205);
+  --color-cue-400: oklch(0.79 0.12 210);
+  --color-ink-50: oklch(0.97 0.006 80);
+  --color-ink-100: oklch(0.93 0.007 80);
+  --color-ink-200: oklch(0.86 0.008 75);
+  --color-ink-300: oklch(0.77 0.009 70);
+  --color-ink-400: oklch(0.67 0.01 70);
+  --color-ink-500: oklch(0.56 0.01 65);
+  --color-ink-600: oklch(0.44 0.01 65);
+  --color-ink-700: oklch(0.34 0.009 60);
+  --color-ink-800: oklch(0.265 0.008 60);
+  --color-ink-850: oklch(0.225 0.008 60);
+  --color-ink-900: oklch(0.195 0.007 60);
+  --color-ink-950: oklch(0.155 0.006 60);
+
+  --font-sans: 'Bricolage Grotesque Variable', 'Segoe UI Variable Text', system-ui, sans-serif;
+  --font-display:
+    'Bricolage Grotesque Variable', 'Segoe UI Variable Display', system-ui, sans-serif;
+  --font-mono: 'Martian Mono Variable', 'Cascadia Code', ui-monospace, monospace;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px) scale(0.98);
+  }
+}
+
+:root {
+  color-scheme: dark;
+}
+
+/* Light theme: the same tokens on paper. The ink scale flips (950 is the page, 50 the
+   text), and the signal colours are darkened so they keep their contrast on white. */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --color-accent: oklch(0.63 0.19 45);
+  --color-accent-soft: oklch(0.63 0.19 45 / 0.12);
+  --color-cue-200: oklch(0.42 0.09 215);
+  --color-cue-300: oklch(0.47 0.1 215);
+  --color-cue-400: oklch(0.56 0.11 215);
+  --color-ink-50: oklch(0.19 0.006 60);
+  --color-ink-100: oklch(0.25 0.008 60);
+  --color-ink-200: oklch(0.31 0.009 60);
+  --color-ink-300: oklch(0.38 0.01 65);
+  --color-ink-400: oklch(0.46 0.01 65);
+  --color-ink-500: oklch(0.55 0.01 65);
+  --color-ink-600: oklch(0.68 0.01 65);
+  --color-ink-700: oklch(0.82 0.008 70);
+  --color-ink-800: oklch(0.9 0.008 75);
+  --color-ink-850: oklch(0.952 0.007 80);
+  --color-ink-900: oklch(0.993 0.003 80);
+  --color-ink-950: oklch(0.968 0.006 80);
+  --color-rose-200: oklch(0.45 0.16 20);
+  --color-rose-300: oklch(0.5 0.18 20);
+  --color-rose-400: oklch(0.56 0.2 22);
+  --color-amber-200: oklch(0.45 0.1 70);
+  --color-amber-300: oklch(0.52 0.12 70);
+  --color-sky-300: oklch(0.5 0.12 240);
+}
+:root[data-theme='light'] body {
+  background-image:
+    radial-gradient(
+      60rem 30rem at 50% -14rem,
+      color-mix(in oklch, var(--color-accent) 7%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(to bottom, transparent, var(--color-ink-950) 40rem);
+}
+
+body {
+  @apply bg-ink-950 font-sans text-ink-100 antialiased;
+  font-optical-sizing: auto;
+  background-image:
+    radial-gradient(
+      60rem 30rem at 50% -14rem,
+      color-mix(in oklch, var(--color-accent) 9%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(to bottom, transparent, var(--color-ink-950) 40rem);
+  background-attachment: fixed;
+}
+
+/* Labels read like instrument legends: the wide mono at a small size, tracked out. */
+.legend {
+  @apply font-mono text-[10px] tracking-[0.2em] text-ink-500 uppercase;
+  font-stretch: 112%;
+}
+
+/* Behind page headers: fine tick marks like an instrument scale, fading out. */
+.grid-backdrop {
+  background-image:
+    repeating-linear-gradient(
+      to right,
+      color-mix(in oklch, var(--color-ink-700) 55%, transparent) 0 1px,
+      transparent 1px 12px
+    ),
+    repeating-linear-gradient(
+      to right,
+      color-mix(in oklch, var(--color-ink-600) 70%, transparent) 0 1px,
+      transparent 1px 60px
+    );
+  background-size:
+    100% 6px,
+    100% 12px;
+  background-repeat: repeat-x;
+  background-position:
+    0 0,
+    0 0;
+  mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);
+  opacity: 0.6;
+}
+
+/* A boarding-pass tear line: dashed rule with two notches cut from the card edge. */
+.perforation {
+  position: relative;
+  border-left: 1px dashed var(--color-ink-700);
+}
+.perforation::before,
+.perforation::after {
+  content: '';
+  position: absolute;
+  left: -7px;
+  width: 13px;
+  height: 7px;
+  background: var(--color-ink-950);
+  border: 1px solid var(--color-ink-800);
+}
+.perforation::before {
+  top: -1px;
+  border-top: 0;
+  border-radius: 0 0 7px 7px;
+}
+.perforation::after {
+  bottom: -1px;
+  border-bottom: 0;
+  border-radius: 7px 7px 0 0;
+}
+
+/* A row someone jumped to: one soft accent pulse. */
+@keyframes flash {
+  0%,
+  100% {
+    background-color: transparent;
+  }
+  30% {
+    background-color: var(--color-accent-soft);
+  }
+}
+.flash {
+  animation: flash 1.6s ease-out;
+}
+
+::selection {
+  background: color-mix(in oklch, var(--color-accent) 35%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}

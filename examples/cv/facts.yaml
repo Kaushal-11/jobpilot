@@ -1,0 +1,217 @@
+# facts.yaml: every verifiable fact JobPilot may put in a CV, cover letter or email.
+#
+# EXAMPLE DATA for a made-up person (Alex Example). Replace it with your own facts.
+#
+# Drafted from cv/master/Alex_Example_CV.tex on 2026-12-14. The AgentOps Gateway
+# project is a placeholder and is deliberately left out.
+#
+# Reviewed by Alex on 2026-12-14. Lines still marked CONFIRM are open questions:
+# until answered, the agent must not use the fact they ask about.
+#
+# Rules for the agent: wording may change, these facts may not. A number, tool, title,
+# employer or date that is not here (or in Alex's answers for a job) must not appear.
+
+confirmed: true
+updated: 2026-12-14
+
+person:
+  name: Alex Example
+  location: Berlin, Germany
+  languages:
+    English: Fluent
+    German: B1
+    Hindi: Fluent
+    Gujarati: Native
+  links:
+    website: https://alex-example.dev/
+    linkedin: https://linkedin.com/in/alex-example
+    github: https://github.com/alex-example
+
+education:
+  - institution: Example University of Technology (EUT)
+    degree: MSc in Artificial Intelligence and Robotics
+    dates: 10/2026 -- Present
+  - institution: Sample Institute of Engineering (SIE)
+    degree: BTech in Computer Engineering
+    dates: 08/2022 -- 04/2026
+    grade: "CGPA 9.20 / 10.00"
+
+experience:
+  - id: speech-lab
+    role: Research Intern
+    org: Speech Processing Lab, Example Institute of Technology
+    dates: 02/2026 -- 06/2026
+    location: Pune, India
+    tools: [Soundfile, GNU Radio, SciPy, PyTorch, Whisper, Automatic Speech Recognition]
+    metrics:
+      - value: "100+"
+        unit: hours
+        context: simulated military radio speech corpus
+      - value: "0.23"
+        unit: WER
+        context: word error rate of fine-tuned Whisper-Small on military speech
+      - value: "9"
+        unit: hours
+        context: manually transcribed real walkie-talkie benchmark from public recordings
+    claims:
+      - Simulated radio-channel effects on speech, namely channel noise, modulation, compression, distortion, packet loss and bandwidth degradation
+      - Fine-tuned Whisper-Small for military speech recognition
+
+  - id: nimbus
+    role: AI Engineer Intern
+    org: Nimbus AI Consulting
+    dates: 12/2025 -- 06/2026
+    location: Remote
+    tools: [PyTorch, Transformers, Qwen3-4B-Instruct, Mistral-3-3B, RoBERTa, LoRA, SenseVoice, CosyVoice2, F5-TTS, Activation Steering, Prompt Engineering]
+    metrics:
+      - value: "97.4%"
+        context: emotion expression accuracy on Mistral-3-3B with activation steering
+      - value: "99.4%"
+        context: emotion expression accuracy on Qwen3-4B-Instruct with activation steering
+      - value: "98.8%"
+        unit: F1
+        context: RoBERTa emotion classifier
+      - value: "96.6%"
+        unit: F1
+        context: target classifier in the emotion-aware pipeline
+    claims:
+      - Designed an emotionally aligned LLM framework using activation steering, prompt engineering and sparse emotion-circuit interventions
+      - Trained a RoBERTa emotion classifier and a target classifier
+      - Combined the classifiers, a LoRA-tuned SenseVoice module and CosyVoice2/F5-TTS into one emotion-aware conversational pipeline
+
+  - id: language-lab
+    role: Research Intern
+    org: Language Technology Center, Sample University
+    dates: 05/2025 -- 12/2025
+    location: Pune, India
+    tools: [Fairseq, Soundfile, PyTorch, Transformers, SeamlessM4T v2, Speech-to-Speech Translation, Speech-to-Text Translation]
+    metrics:
+      - value: "10"
+        unit: languages
+        context: major Indian languages covered for Indic-Indic, Indic-English and English-Indic translation      
+    claims:
+      - Evaluated direct and cascade speech-to-speech translation across 10 major Indian languages for Indic-Indic, Indic-English and English-Indic pairs
+      - Surpassed AI4Bharat baselines on BhashaAnuvad benchmarks
+      - Standardized large-scale multilingual speech corpora
+      - Adapted Seamless models for direct Indic-English speech-to-text translation
+
+  - id: cloudline
+    role: Data Science Intern
+    org: Cloudline Solutions
+    dates: 09/2024 -- 12/2024
+    location: Remote
+    tools: [Stable-Baselines3, Gymnasium, Flask, Reinforcement Learning, rrweb]
+    metrics:
+      - value: "2000+"
+        context: rrweb interaction logs analysed
+      - value: "2"
+        unit: hours
+        context: interval between RL-generated site updates pushed by the Flask API
+      - value: "30%"
+        context: reduction in downtime
+    claims:
+      - Trained a reinforcement-learning model for automated, behaviour-driven website versioning
+
+projects:    
+  - id: interviewkit
+    name: InterviewKit AI-Based Interview System
+    tools: [Python, Flask, FastAPI, Docker, Docker Compose, Gemini 1.5 Flash, Groq, Mistral Saba 24B,
+            Mixtral 8x7B, Ollama, LangChain, Hugging Face Transformers, Sentence-Transformers,
+            BERT, MediaPipe Face Mesh, OpenCV, Deepgram, FFmpeg, PyPDF2, AWS S3, boto3,
+            NLP, LLM, Computer Vision, Speech Analysis, Resume Parsing]
+    metrics:
+      - value: "73%"
+        context: confidence and tone-detection accuracy from facial-expression and speech analytics        
+      - value: "8"
+        unit: AI modules
+        context: resume parser, ATS scorer, interview questions, coding questions, quiz generation, speech-to-text, facial expression, answer analysis
+      - value: "6"
+        unit: services
+        context: Dockerized microservices orchestrated with Docker Compose
+      - value: "7"
+        unit: expression states
+        context: confident, confused, uncertain, neutral, calm, anxious, thinking, detected from MediaPipe Face Mesh landmarks
+      - value: "10"
+        unit: questions
+        context: adaptive interview questions per session, each generated from the previous 3 answers via local Mistral on Ollama
+      - value: "22"
+        unit: topics
+        context: coding-question topics, each question with 10 hidden test cases (Groq Mistral Saba 24B)
+      - value: "14"
+        unit: domains
+        context: interview-question domains across 4 difficulty levels (Gemini 1.5 Flash)
+    claims:
+      - AI interview platform with automated question generation, resume parsing and ATS-score prediction via LLMs
+      - Facial-expression and speech analytics in post-interview review
+      - Split the platform into Flask and FastAPI microservices, containerized with Docker Compose
+      - Parsed PDF resumes into structured JSON with Gemini through LangChain
+      - Scored resumes against a job description section by section with Groq-hosted Mistral and Mixtral
+      - Transcribed interview videos from S3 with Deepgram (diarization, filler-word detection) after FFmpeg conversion to 16 kHz mono audio
+      - Scored answers with a BERT sentiment model, Sentence-Transformers similarity and filler-word counts, and generated model answers with Gemini    
+
+  - id: medibot
+    name: MediBot Personalized Medical Chatbot
+    tools: [Python, Flask, Gemini, langdetect, googletrans, Node.js, Express.js,
+            PostgreSQL, Prisma, REST APIs, NLP, LLM, Retrieval-Augmented Generation (RAG),
+            Speech-to-Text, Text-to-Speech, Multilingual Support]
+    metrics:
+      - value: "20+"
+        context: real medical test reports used to test the RAG pipeline
+      - value: "5+"
+        context: Indian languages supported
+      - value: "100+"
+        context: users served with real-time consultations
+      - value: "93%"
+        context: accuracy interpreting medical queries using NLP models and LLMs
+      - value: "80%"
+        context: increase in user engagement
+    claims:
+      - Built and tested a RAG pipeline on 20+ real medical test reports, retrieving relevant passages to ground Gemini's answers to report-specific questions.
+      - Built a voice-interactive healthcare chatbot with Gemini, Flask, and per-session chat memory for health and mental-health questions.
+      - Detected and translated user queries and replies with langdetect and googletrans.
+      - Served the chatbot through a Flask REST endpoint backed by a Node.js/Express API and PostgreSQL via Prisma.
+skills:
+  Programming Languages: [Python, JavaScript, SQL, C++, C, Java]
+  AI Agents & Automation: [Agentic AI Workflows, Multi-Agent Systems, Large Language Models (LLMs), Retrieval-Augmented Generation (RAG), Prompt Engineering, Tool/Function Calling, Vector Databases, Process Automation]
+  Forward Deployed & Integration: [Rapid Prototyping, End-to-End Solution Delivery, System & ERP Integration, REST APIs, JSON, Technical Documentation, Stakeholder Enablement & Demos]
+  Technologies & Frameworks: [Git, GitHub, PyTorch, TensorFlow, Hugging Face Transformers, spaCy, NLTK, OpenCV, ROS2, Gazebo]
+  Concepts: [Generative AI, Machine Learning, Deep Learning, Natural Language Processing (NLP), Computer Vision, Data Analysis, Reinforcement Learning]
+
+certifications:
+  - name: Applied Data Analytics Certificate
+    date: 06/2024
+    detail: Example Academy (online)
+    url: https://example.com/certificates/data-analytics
+  - name: Machine Learning Specialization
+    date: 03/2024
+    detail: Example Online University
+    url: https://example.com/certificates/machine-learning
+  - name: "Robotics & Automation Bootcamp"
+    date: 02/2024
+    detail: Example Robotics School
+    url: https://example.com/certificates/robotics
+  - name: ROS2 For Beginners (ROS Foxy, Humble)
+    date: 08/2023
+    detail: Example Courses
+    url: https://example.com/certificates/ros2
+
+publications:
+  - name: "Attention-Enhanced Transformers for Medical Image Segmentation: A Benchmark Study"
+    date: 04/2025  
+    detail: Conference chapter, 5th International Conference on Example Vision Research (EVR 2025). Authors Alex Example, Jamie Doe, Sam Roe.
+    url: https://example.com/papers/medical-segmentation
+    doi: 10.0000/example.2025.14
+
+hackathons:
+  - name: SecureFin Hackathon
+    date: 07/2025 -- 08/2025
+    detail: Finalist among 661 teams; behavioural-biometric model for password-less authentication (AI security, FinTech)
+  - name: HealthTech Hack, Example Institute
+    date: 10/2024
+    detail: 4th of 50 teams with a multilingual telehealth and appointment platform
+  - name: City Mobility Challenge, Example University
+    date: 06/2024 -- 09/2024
+    detail: Traffic-volume and vehicle re-identification pipelines from 23 city cameras
+  - name: Lunar Robotics Challenge
+    date: 01/2024 -- 03/2024
+    detail: Top 100 of 1,200 teams; ROS2 navigation for a lunar rover-and-arm system

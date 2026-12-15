@@ -1,0 +1,28 @@
+# JobPilot profile: whose CV this is and which projects always stay on it.
+# This is the example profile (a made-up person). Copy examples/ with
+# `python scripts/init_profile.py`, then edit cv/profile.yaml for yourself.
+
+name: Alex Example
+# Content files in cv/master/. They use the macros from cv-format.tex
+# (\cvrole, \project, \experience, \skill, ...). cv_file_de is optional.
+cv_file: Alex_Example_CV.tex
+cv_file_de: Alex_Example_Lebenslauf.tex
+
+# Slot 1 is filled per job from cv/projects/: words across its two bullets.
+jd_project_words: [50, 60]
+
+# Real projects that stay on every CV (in CV order) and are rewritten per job.
+# `name` must appear in the project's \project{...} name. Optional: `bullets`
+# (exact count) and `bullet_words` (about this many words per bullet).
+locked_projects:
+  - name: InterviewKit
+    words: [30, 40]
+    bullets: 2
+    bullet_words: [18, 20]
+  - name: MediBot
+    words: [40, 50]
+
+# A project in the master CV that only holds the slot-1 layout and must never be
+# used as a real project. Leave the list empty if you have none.
+placeholder_markers:
+  - AgentOps Gateway

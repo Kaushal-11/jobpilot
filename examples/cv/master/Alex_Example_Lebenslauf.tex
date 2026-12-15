@@ -1,0 +1,158 @@
+% =====================================================================
+%  Alex_Example_Lebenslauf.tex  --  GERMAN CONTENT ONLY (compile this file)
+%  Uses the same cv-format.tex as the English version
+%  Highlight words anywhere:  \highlight{97,4\,\% Genauigkeit}
+%  Tips:  -- = dash in dates,  \% = percent sign,  \,\% = German spacing "97,4 %"
+% =====================================================================
+\documentclass[10pt,a4paper]{article}
+\input{cv-format}
+\IfFileExists{ngerman.ldf}{\usepackage[ngerman]{babel}}{}  % German hyphenation
+\hyphenpenalty=100   % German has long words: allow hyphenation here
+\frenchspacing
+
+% ---------------- PERSÖNLICHE DATEN ----------------
+\newcommand{\cvname}{ALEX EXAMPLE}
+\newcommand{\cvrole}{KI-Ingenieur}          % leave {} empty to hide
+\newcommand{\cvemail}{alex.example@example.com}
+\newcommand{\cvphone}{+49 30 1234567}
+\newcommand{\cvlocation}{Berlin, Deutschland}
+\newcommand{\cvwebsite}{alex-example.dev/}
+\newcommand{\cvlinkedin}{linkedin.com/in/alex-example}
+\newcommand{\cvgithub}{github.com/alex-example}
+\newcommand{\cvphoto}{photo.png}
+
+\begin{document}
+\makeheader
+
+% =============================== LINKE SPALTE ===============================
+\begin{leftcolumn}
+
+\cvsection{\faGraduationCap}{AUSBILDUNG}
+
+\education{Example University of Technology (EUT),}
+  {M.Sc. Artificial Intelligence and Robotics}
+  {10/2026 -- heute}
+  {}
+
+\education{Sample Institute of Engineering (SIE),}
+  {B.Tech. Computer Engineering}
+  {08/2022 -- 04/2026}
+  {CGPA: 9,20 / 10,00}
+
+\cvsection{\faFolderOpen}{PROJEKTE}
+
+\project{AgentOps Gateway: Überwachter MCP-Agent-Service,}
+  {Python, TypeScript, LangGraph, MCP, FastAPI, Docker}
+\begin{bullets}
+  \item Deployment eines containerisierten LangGraph-Agenten mit MCP-Tools auf AWS App Runner per GitHub-Actions-CI/CD (Lint, pytest, Docker-Build); API-Absicherung mit OAuth 2.0 und Veröffentlichung einer A2A-Agent-Card.
+  \item Monitoring mit Prometheus/Grafana (Latenz, Fehler, Token-Verbrauch); Senkung der p95-Latenz von 4,2 s auf 1,9 s durch Caching langsamer Tool-Aufrufe.
+\end{bullets}
+
+\project{InterviewKit KI-basiertes Interviewsystem,}
+  {NLP, LLM, Computer Vision, Sprachanalyse, Lebenslauf-Parsing}
+\begin{bullets}
+  \item Aufbau einer KI-Interviewplattform mit automatischer Fragengenerierung, Lebenslauf-Parsing und LLM-basierter Vorhersage des ATS-Scores.
+  \item Integration von Mimik- und Sprachanalyse in die Auswertung nach dem Interview mit 70\,\% Genauigkeit bei der Erkennung von Selbstsicherheit und Tonfall.
+\end{bullets}
+
+\project{MediBot Personalisierter medizinischer Chatbot,}
+  {NLP, LLM, Speech-to-Text, Text-to-Speech, Mehrsprachigkeit}
+\begin{bullets}
+  \item Einführung eines sprachgesteuerten Gesundheitsassistenten in über 5 indischen Sprachen für mehr als 100 Nutzer mit Beratung in Echtzeit.
+  \item Kombination von NLP-Modellen mit LLMs zur Interpretation medizinischer Anfragen mit 93\,\% Genauigkeit und Steigerung der Nutzerinteraktion um 80\,\%.
+\end{bullets}
+
+\cvsection{\faBriefcase}{BERUFSERFAHRUNG}
+
+\experience{Forschungspraktikant,}
+  {Speech Processing Lab, Example Institute of Technology}
+  {02/2026 -- 06/2026}
+  {Pune, Indien}
+  {Soundfile, GNUradio, Scipy, PyTorch, Automatische Spracherkennung}
+\begin{bullets}
+  \item Simulation eines militärischen Sprachkorpus mit über 100 Stunden durch Modellierung von Kanalrauschen, Modulation, Kompression, Verzerrung, Paketverlust und Bandbreitenverlust, wie sie im Funkverkehr typisch sind.
+  \item Feinabstimmung von Whisper-Small für militärische Spracherkennung auf 0,23 WER, validiert an einem 9-stündigen, manuell transkribierten Benchmark echter Walkie-Talkie-Aufnahmen.
+\end{bullets}
+
+\experience{KI-Ingenieur (Praktikum),}
+  {Nimbus AI Consulting}
+  {12/2025 -- 06/2026\sep Remote}
+  {}
+  {PyTorch, Transformers, Qwen, Mistral, Emotionsbewusste KI}
+\begin{bullets}
+  \item Konzeption eines emotional ausgerichteten LLM-Frameworks mit Activation Steering, Prompt Engineering und Eingriffen in Sparse-Emotion-Circuits; 97,4\,\% Ausdrucksgenauigkeit auf Mistral-3-3B und 99,4\,\% auf Qwen3-4B-Instruct.
+  \item Zusammenführung eines RoBERTa-Emotionsklassifikators (98,8\,\% F1), eines Zielklassifikators (96,6\,\% F1), eines per LoRA angepassten SenseVoice-Moduls und CosyVoice2/F5-TTS zu einer emotionsbewussten Dialog-Pipeline.
+\end{bullets}
+
+\experience{Forschungspraktikant,}
+  {Language Technology Center, Sample University}
+  {05/2025 -- 12/2025}
+  {Pune, Indien}
+  {Fairseq, Soundfile, PyTorch, Transformers, Speech-to-Speech-Übersetzung}
+\begin{bullets}
+  \item Vergleich direkter und kaskadierter Architekturen für Speech-to-Speech-Übersetzung (Indic-Indic, Indic-Englisch, Englisch-Indic) mit Ergebnissen über den AI4Bharat-Baselines auf den BhashaAnuvad-Benchmarks.
+  \item Standardisierung großer mehrsprachiger Sprachkorpora und Anpassung von Seamless-Modellen für direkte Speech-to-Text-Übersetzung Indic-Englisch.
+\end{bullets}
+
+\experience{Data-Science-Praktikant,}
+  {Cloudline Solutions}
+  {09/2024 -- 12/2024\sep Remote}
+  {}
+  {Stable-Baselines3, Gymnasium, Flask, Reinforcement Learning}
+\begin{bullets}
+  \item Training eines RL-Modells auf über 2000 rrweb-Interaktionslogs für die automatisierte, verhaltensbasierte Versionierung von Websites.
+  \item Bereitstellung einer Flask-API für RL-generierte Website-Updates alle 2 Stunden, wodurch die Ausfallzeit um 30\,\% sank und das Deployment schlanker wurde.
+\end{bullets}
+
+\end{leftcolumn}
+% =============================== RECHTE SPALTE ==============================
+\begin{rightcolumn}
+
+\cvsection{\faBrain}{KENNTNISSE}
+
+\skill{Programmiersprachen}{Python, JavaScript, SQL, C++, C, Java}
+\skill{KI-Agenten \& Automatisierung}{Agentic-AI-Workflows, Multi-Agent-Systeme, Large Language Models (LLMs), Retrieval-Augmented Generation (RAG), Prompt Engineering, Tool-/Function-Calling, Vektordatenbanken, Prozessautomatisierung}
+\skill{Forward Deployment \& Integration}{Rapid Prototyping, End-to-End-Lösungsentwicklung, System- \& ERP-Integration, REST-APIs, JSON, Technische Dokumentation, Stakeholder-Enablement \& Demos}
+\skill{Technologien \& Frameworks}{Git, GitHub, PyTorch, TensorFlow, Hugging Face Transformers, spaCy, NLTK, OpenCV, ROS2, Gazebo}
+\skill{Konzepte}{Generative KI, Machine Learning, Deep Learning, Natural Language Processing (NLP), Computer Vision, Datenanalyse, Reinforcement Learning}
+\skill{Sprachen}{Englisch (fließend), Deutsch (B1), Hindi, Gujarati}
+
+\cvsection{\faFileContract}{ZERTIFIKATE}
+
+\certification{Applied Data Analytics Certificate}{Example Academy | Juni 2024}
+  {https://example.com/certificates/data-analytics}
+\certification{Machine Learning Specialization}{Example Online University | März 2024}
+  {https://example.com/certificates/machine-learning}
+\certification{Robotics \& Automation Bootcamp}{Example Robotics School | Februar 2024}
+  {https://example.com/certificates/robotics}
+\certification{ROS2 For Beginners (ROS Foxy, Humble)}{Example Courses | August 2023}
+  {https://example.com/certificates/ros2}
+
+\cvsection{\faFax}{PUBLIKATIONEN}
+
+\publication{Attention-Enhanced Transformers for Medical Image Segmentation: A Benchmark Study,}
+  {https://example.com/papers/medical-segmentation}
+  {5th International Conference on Example Vision Research (EVR 2025), Example Institute of Technology}
+  {01.12.2024}
+  {Alex Example, Jamie Doe, Sam Roe}
+
+\cvsection{\faPuzzlePiece}{HACKATHONS}
+
+\hackathon{SecureFin Hackathon,}{Bereich: KI-Sicherheit/FinTech}
+  {07/2025 -- 08/2025}
+  {Finalist unter 661 Teams; Entwicklung eines verhaltensbiometrischen Modells für passwortlose Authentifizierung.}
+
+\hackathon{HealthTech Hack, Example Institute,}{Bereich: KI im Gesundheitswesen}
+  {10/2024}
+  {4. Platz von 50 Teams mit einer mehrsprachigen Telemedizin- und Terminplattform.}
+
+\hackathon{City Mobility Challenge, Example University,}{Bereich: KI-basierte Verkehrssysteme}
+  {06/2024 -- 09/2024}
+  {Entwicklung von Pipelines für Verkehrsaufkommen und Fahrzeug-Re-Identifikation mit Daten von 23 Stadtkameras.}
+
+\hackathon{Lunar Robotics Challenge,}{Bereich: ML und ROS2}
+  {01/2024 -- 03/2024}
+  {Top 100 von 1.200 Teams; ROS2-Navigation für ein System aus Mondrover und Roboterarm.}
+
+\end{rightcolumn}
+\end{document}

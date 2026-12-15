@@ -1,0 +1,157 @@
+% =====================================================================
+%  Alex_Example_CV.tex  --  CONTENT ONLY (compile this file)
+%  All layout lives in cv-format.tex
+%  Highlight words anywhere:  \highlight{97.4\% accuracy}  (style set in cv-format.tex)
+%  Tips:  \\ = forced line break (rarely needed, text wraps itself),
+%         -- = dash in dates,  \% = percent sign,  \& = ampersand
+% =====================================================================
+\documentclass[10pt,a4paper]{article}
+\input{cv-format}
+
+% ---------------- PERSONAL DETAILS ----------------
+\newcommand{\cvname}{ALEX EXAMPLE}
+\newcommand{\cvrole}{AI Engineer}          % leave {} empty to hide
+\newcommand{\cvemail}{alex.example@example.com}
+\newcommand{\cvphone}{+49 30 1234567}
+\newcommand{\cvlocation}{Berlin, Germany}
+\newcommand{\cvwebsite}{alex-example.dev/}
+\newcommand{\cvlinkedin}{linkedin.com/in/alex-example}
+\newcommand{\cvgithub}{github.com/alex-example}
+\newcommand{\cvphoto}{photo.png}
+
+\begin{document}
+\makeheader
+
+% =============================== LEFT COLUMN ===============================
+\begin{leftcolumn}
+
+\cvsection{\faGraduationCap}{EDUCATION}
+
+\education{Example University of Technology (EUT),}
+  {MSc in Artificial Intelligence and Robotics}
+  {10/2026 -- Present}
+  {}
+
+\education{Sample Institute of Engineering (SIE),}
+  {BTech in Computer Engineering}
+  {08/2022 -- 04/2026}
+  {CGPA: 9.20 / 10.00}
+
+\cvsection{\faFolderOpen}{PROJECTS}
+
+\project{AgentOps Gateway: Monitored MCP Agent Service}
+  {Python, TypeScript, LangGraph, MCP, FastAPI, Docker}
+\begin{bullets}
+  \item Deployed a containerized LangGraph agent with MCP tools to AWS App Runner via GitHub Actions CI/CD (lint, pytest, Docker build); secured the API with OAuth 2.0 and published an A2A agent card. 
+  \item Added Prometheus/Grafana monitoring (latency, errors, token use); cut p95 latency from 4.2 s to 1.9 s by caching slow tool calls.
+\end{bullets}
+
+\project{InterviewKit AI-Based Interview System,}
+  {NLP, LLM, Computer Vision, Speech Analysis, Resume Parsing}
+\begin{bullets}
+  \item Assembled an AI interview platform with automated question generation, resume parsing, and ATS-score prediction via LLMs.
+  \item Layered facial-expression and speech analytics onto post-interview review, reaching 70\% confidence and tone-detection accuracy.
+\end{bullets}
+
+\project{MediBot Personalized Medical Chatbot,}
+  {NLP, LLM, Speech-to-Text, Text-to-Speech, Multilingual Support}
+\begin{bullets}
+  \item Launched a voice-interactive healthcare assistant across 5+ Indian languages, serving 100+ users with real-time consultations.
+  \item Paired NLP models with LLMs to interpret medical queries at 93\% accuracy, lifting user engagement 80\%.
+\end{bullets}
+
+\cvsection{\faBriefcase}{EXPERIENCE}
+
+\experience{Research Intern,}
+  {Speech Processing Lab, Example Institute of Technology}
+  {02/2026 -- 06/2026}
+  {Pune, India}
+  {Soundfile, GNUradio, Scipy, PyTorch, Automatic Speech Recognition}
+\begin{bullets}
+  \item Simulated a 100+ hour military speech corpus by modeling channel noise, modulation, compression, distortion, packet loss, and bandwidth degradation typical of radio communication.
+  \item Tuned Whisper-Small for military speech recognition to 0.23 WER, validating results on a manually transcribed 9-hour real walkie-talkie benchmark from public recordings.
+\end{bullets}
+
+\experience{AI Engineer Intern,}
+  {Nimbus AI Consulting}
+  {12/2025 -- 06/2026\sep Remote}
+  {}
+  {PyTorch, Transformers, Qwen, Mistral, Emotion-Aware AI}
+\begin{bullets}
+  \item Designed an emotionally aligned LLM framework using activation steering, prompt engineering, and sparse emotion-circuit interventions, reaching 97.4\% expression accuracy on Mistral-3-3B and 99.4\% on Qwen3-4B-Instruct.
+  \item Combined a RoBERTa emotion classifier (98.8\% F1), a target classifier (96.6\% F1), a LoRA-tuned SenseVoice module, and CosyVoice2/F5-TTS into one emotion-aware conversational pipeline.
+\end{bullets}
+
+\experience{Research Intern,}
+  {Language Technology Center, Sample University}
+  {05/2025 -- 12/2025}
+  {Pune, India}
+  {Fairseq, Soundfile, PyTorch, Transformers, Speech-to-Speech Translation}
+\begin{bullets}
+  \item Evaluated direct and cascade speech-to-speech translation architectures across Indic-Indic, Indic-English, and English-Indic pairs, surpassing AI4Bharat baselines on BhashaAnuvad benchmarks.
+  \item Standardized large-scale multilingual speech corpora and adapted Seamless models for direct Indic-English speech-to-text translation.
+\end{bullets}
+
+\experience{Data Science Intern,}
+  {Cloudline Solutions}
+  {09/2024 -- 12/2024\sep Remote}
+  {}
+  {Stable-Baselines3, Gymnasium, Flask, Reinforcement Learning}
+\begin{bullets}
+  \item Analyzed 2000+ rrweb interaction logs to train a reinforcement-learning model for automated, behavior-driven website versioning.
+  \item Shipped a Flask API that pushed RL-generated site updates every 2 hours, cutting downtime 30\% and streamlining deployment.
+\end{bullets}
+
+\end{leftcolumn}
+% =============================== RIGHT COLUMN ==============================
+\begin{rightcolumn}
+
+\cvsection{\faBrain}{SKILLS}
+
+\skill{Programming Languages}{Python, JavaScript, SQL, C++, C, Java}
+\skill{AI Agents \& Automation}{Agentic AI Workflows, Multi-Agent Systems, Large Language Models (LLMs), Retrieval-Augmented Generation (RAG), Prompt Engineering, Tool/Function Calling, Vector Databases, Process Automation}
+\skill{Forward Deployed \& Integration}{Rapid Prototyping, End-to-End Solution Delivery, System \& ERP Integration, REST APIs, JSON, Technical Documentation, Stakeholder Enablement \& Demos}
+\skill{Technologies \& Frameworks}{Git, GitHub, PyTorch, TensorFlow, Hugging Face Transformers, spaCy, NLTK, OpenCV, ROS2, Gazebo}
+\skill{Concepts}{Generative AI, Machine Learning, Deep Learning, Natural Language Processing (NLP), Computer Vision, Data Analysis, Reinforcement Learning}
+\skill{Spoken Languages}{English (Fluent), German (B1), Hindi, Gujarati}
+
+
+\cvsection{\faFileContract}{CERTIFICATIONS}
+
+\certification{Applied Data Analytics Certificate}{Example Academy | June 2024}
+  {https://example.com/certificates/data-analytics }
+\certification{Machine Learning Specialization}{Example Online University | March 2024}
+  {https://example.com/certificates/machine-learning}
+\certification{Robotics \& Automation Bootcamp}{Example Robotics School | February 2024}
+  {https://example.com/certificates/robotics}
+\certification{ROS2 For Beginners (ROS Foxy, Humble)}{Example Courses | August 2023}
+  {https://example.com/certificates/ros2}
+
+\cvsection{\faFax}{PUBLICATIONS}
+
+\publication{Attention-Enhanced Transformers for Medical Image Segmentation: A Benchmark Study,}
+  {https://example.com/papers/medical-segmentation}  
+  {5th International Conference on Example Vision Research (EVR 2025), Example Institute of Technology}
+  {01/12/2024}
+  {Alex Example, Jamie Doe, Sam Roe}
+
+\cvsection{\faPuzzlePiece}{HACKATHONS}
+
+\hackathon{SecureFin Hackathon,}{Works in AI Security/FinTech}
+  {07/2025 -- 08/2025}
+  {Finalist among 661 teams; built a behavioral-biometric model for password-less authentication.}
+
+\hackathon{HealthTech Hack, Example Institute,}{Works in AI Healthcare}
+  {10/2024}
+  {4th of 50 teams with a multilingual telehealth and appointment platform.}
+
+\hackathon{City Mobility Challenge, Example University,}{Works in AI-Based Traffic Systems}
+  {06/2024 -- 09/2024}
+  {Built traffic-volume and vehicle re identification pipelines from 23 city cameras.}
+
+\hackathon{Lunar Robotics Challenge,}{Works in ML and ROS2}
+  {01/2024 -- 03/2024}
+  {Top 100 of 1,200 teams; ROS2 navigation for a lunar rover-and-arm system}
+
+\end{rightcolumn}
+\end{document}

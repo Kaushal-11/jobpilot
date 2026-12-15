@@ -1,0 +1,80 @@
+{
+  "name": "JobPilot: notify me",
+  "nodes": [
+    {
+      "id": "4c9dd0ac-9617-41fa-a283-2fce249d4194",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -220
+      ],
+      "parameters": {
+        "content": "## JobPilot: notify me\nEmails your own address when a job waits on you. Replace YOUR_OWN_GMAIL_ADDRESS after import.",
+        "width": 520,
+        "height": 160
+      }
+    },
+    {
+      "id": "a0cc05fb-4c1e-422f-a740-46efac4a2c57",
+      "name": "Notify webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "2c78be06-70e6-49d4-9029-6ae41dae71b2",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "notify",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "f5865571-6cf3-42ad-8fac-432a3ef690bd",
+      "name": "Email me",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "sendTo": "YOUR_OWN_GMAIL_ADDRESS",
+        "subject": "={{ $json.body.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.body.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Notify webhook": {
+      "main": [
+        [
+          {
+            "node": "Email me",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

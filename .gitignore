@@ -1,0 +1,58 @@
+# ---------- secrets ----------
+.env
+.env.*
+!.env.example
+
+# ---------- personal data (stays on this machine) ----------
+# Your CV, facts, project notes and profile. Start from examples/cv (scripts/init_profile.py).
+/cv/
+/cv.backup-*/
+# Database, checkpoints, backups, previews, Claude's work folder, your search settings
+/data/*
+!/data/.gitkeep
+# Tailored CVs, letters, drafts and contacts per job
+/output/*
+!/output/.gitkeep
+# Evaluation: copied job ads (third-party text) and runs built on a real CV
+/eval/jds/
+/eval/runs/
+/eval/runs-*.log
+/eval/expected.yaml
+# Personal build notes and one-off local tools
+/CLAUDE.md
+/.claude/
+/scripts/_anonymize_map.py
+/.github/modernize/
+
+# ---------- Python ----------
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ---------- Node / frontend ----------
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+.vite/
+
+# ---------- LaTeX build files ----------
+*.aux
+*.log
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.out
+*.xdv
+
+# ---------- editors and OS ----------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
