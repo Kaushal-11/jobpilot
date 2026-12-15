@@ -125,7 +125,7 @@ The first run also found three bugs, now fixed with tests: a new wording of the 
 Requirements: Python 3.11+, Node.js LTS, a LaTeX distribution with `latexmk` (MiKTeX on Windows, TeX Live elsewhere), and [Claude Code](https://docs.claude.com/en/docs/claude-code) signed in to a Claude plan: every model call is `claude -p`, so there are no API keys. Optional: Docker for n8n (Gmail alerts, drafts, notifications) and a free Hunter.io key (HR emails). I built and use it on Windows with PowerShell; the commands below are for that.
 
 ```powershell
-git clone https://github.com/<you>/jobpilot.git
+git clone https://github.com/Kaushal-11/jobpilot.git
 cd jobpilot
 
 # Backend
