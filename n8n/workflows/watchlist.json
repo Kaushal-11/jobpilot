@@ -11,14 +11,14 @@
         -220
       ],
       "parameters": {
-        "content": "## JobPilot: watchlist\nEvery morning at 08:00, asks JobPilot to check the watchlist companies' careers pages. JobPilot adds matching jobs to the board and emails a summary.",
+        "content": "## JobPilot: watchlist\nEvery hour, asks JobPilot to check the watchlist companies' careers pages. JobPilot runs the check at most once a day, so starting the PC late still gets that day's check. JobPilot adds matching jobs to the board and emails a summary.",
         "width": 520,
         "height": 160
       }
     },
     {
       "id": "512fbb1d-e2d8-4cb3-a8e0-84b973eacbcd",
-      "name": "Every day at 08:00",
+      "name": "Every hour",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
@@ -29,9 +29,8 @@
         "rule": {
           "interval": [
             {
-              "field": "days",
-              "daysInterval": 1,
-              "triggerAtHour": 8
+              "field": "hours",
+              "hoursInterval": 1
             }
           ]
         }
@@ -70,7 +69,7 @@
     }
   ],
   "connections": {
-    "Every day at 08:00": {
+    "Run now": {
       "main": [
         [
           {
@@ -81,7 +80,7 @@
         ]
       ]
     },
-    "Run now": {
+    "Every hour": {
       "main": [
         [
           {

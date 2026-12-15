@@ -109,7 +109,7 @@ describe('WatchlistPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /check all now/i }))
     await waitFor(() => {
       const call = api.calls.find((c) => c.method === 'POST' && c.path === '/watchlist/check')
-      expect(call?.body).toEqual({ force: true })
+      expect(call?.body).toEqual({ force: true, manual: true })
     })
   })
 

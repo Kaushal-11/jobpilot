@@ -2,6 +2,7 @@
 
 import type {
   BaSearchState,
+  CheckNowResult,
   CvChatMessage,
   CvCheckReport,
   CvContent,
@@ -122,7 +123,11 @@ export const api = {
   addCompany: (input: { company: string; careers_url: string | null; ats: AtsKind }) =>
     send<WatchlistCompany>('POST', '/watchlist', { ...input, active: true }),
   watchlistRun: () => apiFetch<WatchlistRun>('/watchlist/run'),
-  checkWatchlist: (force = false) => send<WatchlistRun>('POST', '/watchlist/check', { force }),
+  /** A person's check: runs even if today's scheduled check already ran. */
+  checkWatchlist: (force = false) =>
+    send<WatchlistRun>('POST', '/watchlist/check', { force, manual: true }),
+  /** Gmail alerts (through n8n) and the watchlist, right now. */
+  checkNow: () => send<CheckNowResult>('POST', '/checks/now'),
   discoverWatchlist: () => send<WatchlistRun>('POST', '/watchlist/discover'),
   checkCompany: (id: number) => send<CompanyCheck>('POST', `/watchlist/${id}/check`),
   discoverCompany: (id: number) => send<WatchlistCompany>('POST', `/watchlist/${id}/discover`),

@@ -48,6 +48,8 @@ class Settings(BaseSettings):
     n8n_base_url: str = "http://localhost:5678"
     n8n_create_draft_path: str = "/webhook/create-draft"
     n8n_notify_path: str = "/webhook/notify"
+    # "Check now" asks the Gmail alerts workflow to run at once through this webhook.
+    n8n_check_alerts_path: str = "/webhook/check-alerts"
     # Shared secret for both directions: n8n -> backend ingest and backend -> n8n webhooks.
     # Sent as the X-JobPilot-Secret header. When unset, the ingest endpoints accept any
     # local caller (the API only listens on localhost).

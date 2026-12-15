@@ -1,10 +1,11 @@
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import SQLModel, col, select
 
-from app.api.deps import PrefetchDep, SessionDep
+from app.api.deps import PrefetchDep, Prefetcher, SessionDep
 from app.api.sources import BaDepsDep
 from app.db import SessionFactory, get_session_factory
 from app.llm.claude import ClaudeUsageLimit
@@ -15,7 +16,8 @@ from app.models import (
     WatchlistRead,
     WatchlistUpdate,
 )
-from app.services import ba_search
+from app.services import ba_search, daily
+from app.services.ba_search import BaSearchDeps
 from app.watchlist import check as agent
 from app.watchlist.feeds import detect_ats
 
@@ -98,11 +100,18 @@ DepsDep = Annotated[agent.WatchlistDeps, Depends(watchlist_deps)]
 class RunRequest(SQLModel):
     # Check pages read by Claude even if they were read in the last 3 days.
     force: bool = False
+    # A person asked (Watchlist page, Check now): run even if today's check already ran.
+    # n8n's hourly call leaves this false, so the check runs at most once a day.
+    manual: bool = False
 
 
 class RunState(SQLModel):
     started: bool
     running: bool
+    skipped: str | None = None  # why nothing started (already checked today)
+
+
+DAILY_NAME = "watchlist"
 
 
 class CheckResult(SQLModel):
@@ -120,25 +129,61 @@ def run_state() -> RunState:
     return RunState(started=running, running=running)
 
 
-@router.post("/check", status_code=status.HTTP_202_ACCEPTED)
-def check_all(
-    deps: DepsDep, ba: BaDepsDep, prefetch: PrefetchDep, data: RunRequest | None = None
+def start_check(
+    deps: agent.WatchlistDeps,
+    ba: BaSearchDeps,
+    prefetch: Prefetcher,
+    data: RunRequest,
+    *,
+    daily_path: Path | None = None,
 ) -> RunState:
-    """Check all active companies in the background (n8n calls this once a day), then run
-    the Bundesagentur für Arbeit searches and read the new jobs' pages."""
-    force = bool(data and data.force)
+    """Start the watchlist check and the BA searches in the background.
+
+    Scheduled calls (`manual` false) run at most once per day; a run already going is
+    reported as running, never started twice.
+    """
+    if agent.is_running():
+        return RunState(started=False, running=True, skipped="A watchlist run is already going.")
+    if not data.manual and not daily.claim_today(DAILY_NAME, daily_path):
+        return RunState(started=False, running=False, skipped="Already checked today.")
 
     def work() -> None:
         with deps.session_factory() as session:
             agent.sync_yaml(session)
-        summary = agent.check_all(deps, force=force)
+        summary = agent.check_all(deps, force=data.force)
         found = ba_search.run_search(ba)
         prefetch([i for r in summary.results for i in r.created] + found.created)
 
-    started = agent.start_in_background(work)
-    if not started:
-        raise HTTPException(status.HTTP_409_CONFLICT, "A watchlist run is already going.")
+    if not agent.start_in_background(work):
+        return RunState(started=False, running=True, skipped="A watchlist run is already going.")
+    if data.manual:
+        daily.mark_today(DAILY_NAME, daily_path)
     return RunState(started=True, running=True)
+
+
+def daily_path() -> Path | None:
+    """Where the once-a-day marker lives; None means data/daily_runs.json (tests override)."""
+    return None
+
+
+DailyPathDep = Annotated[Path | None, Depends(daily_path)]
+
+
+@router.post("/check", status_code=status.HTTP_202_ACCEPTED)
+def check_all(
+    deps: DepsDep,
+    ba: BaDepsDep,
+    prefetch: PrefetchDep,
+    marker: DailyPathDep,
+    data: RunRequest | None = None,
+) -> RunState:
+    """Check all active companies in the background, then run the Bundesagentur für Arbeit
+    searches and read the new jobs' pages. n8n calls this every hour; without `manual` it
+    runs at most once a day."""
+    state = start_check(deps, ba, prefetch, data or RunRequest(), daily_path=marker)
+    if data and data.manual and not state.started:
+        raise HTTPException(status.HTTP_409_CONFLICT, state.skipped or "Not started.")
+    return state
 
 
 @router.post("/discover", status_code=status.HTTP_202_ACCEPTED)

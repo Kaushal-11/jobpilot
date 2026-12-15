@@ -34,10 +34,10 @@ flowchart LR
     end
 
     subgraph n8n["n8n (local, Docker)"]
-        NA[Read JobAlerts label]
+        NA[Read JobAlerts label hourly]
         ND[Create Gmail draft]
         NN[Notify me]
-        NW[Daily watchlist check]
+        NW[Hourly watchlist trigger]
     end
 
     subgraph Backend["FastAPI backend"]
@@ -142,6 +142,8 @@ cd frontend; npm install; npm run dev
 
 # n8n (http://localhost:5678), see n8n/README.md for the Gmail setup
 docker compose -f n8n/docker-compose.yml up -d
+# n8n reads the alert emails every hour and triggers the watchlist check (run at most once a day);
+# the board's Check now button does both at once
 ```
 
 After `init_profile.py` the app runs with a made-up person, Alex Example, so you can try everything before adding your own CV.

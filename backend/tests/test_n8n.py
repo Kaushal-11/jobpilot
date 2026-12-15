@@ -377,6 +377,9 @@ def test_webhook_paths_match_the_settings() -> None:
     }
     for f in ("create-draft.json", "notify.json"):
         assert _nodes(_workflow(f), "webhook")[0]["parameters"]["authentication"] == "headerAuth"
+    check_now = _nodes(_workflow("gmail-job-alerts.json"), "webhook")[0]["parameters"]
+    assert "/webhook/" + check_now["path"] == settings.n8n_check_alerts_path
+    assert check_now["authentication"] == "headerAuth" and check_now["httpMethod"] == "POST"
 
 
 def test_no_workflow_sends_except_the_notify_to_self() -> None:
@@ -394,7 +397,7 @@ def test_alert_workflow_posts_to_the_ingest_endpoint() -> None:
     assert http["url"].endswith("/api/jobs/ingest-email")
     assert http["genericAuthType"] == "httpHeaderAuth"
     schedule = _nodes(workflow, "scheduleTrigger")[0]["parameters"]["rule"]["interval"][0]
-    assert schedule == {"field": "hours", "hoursInterval": 3}
+    assert schedule == {"field": "hours", "hoursInterval": 1}
     query = _nodes(workflow, "gmail")[0]["parameters"]["filters"]["q"]
     assert "label:JobAlerts" in query
 

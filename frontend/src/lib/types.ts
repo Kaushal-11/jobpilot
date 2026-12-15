@@ -252,6 +252,14 @@ export interface WatchlistCompany {
 export interface WatchlistRun {
   started: boolean
   running: boolean
+  /** Why nothing started, e.g. "Already checked today." */
+  skipped?: string | null
+}
+
+export interface CheckNowResult {
+  watchlist: WatchlistRun
+  alerts_started: boolean
+  alerts_error: string | null
 }
 
 export interface CompanyCheck {

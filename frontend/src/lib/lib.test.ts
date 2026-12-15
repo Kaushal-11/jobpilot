@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { makeJob } from '../test/harness'
 import { ApiError, duplicateJobId } from './api'
+import { checkNowMessage } from './checks'
 import { fieldLabel, fieldTexts, plainText, setField, wordDiff } from './cvEditor'
 import { highlightJd, termsFor } from './highlight'
 import { parseJobInput } from './input'
@@ -319,5 +320,39 @@ describe('CV editor helpers', () => {
       { op: 'insert', text: 'now' },
     ])
     expect(plainText('Cut WER to **0.23**')).toBe('Cut WER to 0.23')
+  })
+})
+
+describe('checkNowMessage', () => {
+  const run = (started: boolean, running = started) => ({ started, running, skipped: null })
+
+  it('reports both checks starting', () => {
+    const m = checkNowMessage({ watchlist: run(true), alerts_started: true, alerts_error: null })
+    expect(m.tone).toBe('success')
+    expect(m.text).toMatch(/Gmail alerts and the watchlist/)
+  })
+
+  it('warns when n8n is not reachable', () => {
+    const m = checkNowMessage({
+      watchlist: run(true),
+      alerts_started: false,
+      alerts_error: 'n8n is not reachable. Start Docker Desktop (n8n runs in it).',
+    })
+    expect(m.tone).toBe('warning')
+    expect(m.text).toContain('Start Docker Desktop')
+  })
+
+  it('mentions a watchlist run that is already going', () => {
+    const m = checkNowMessage({
+      watchlist: run(false, true),
+      alerts_started: true,
+      alerts_error: null,
+    })
+    expect(m.text).toMatch(/already going/)
+  })
+
+  it('is an error when nothing could start', () => {
+    const m = checkNowMessage({ watchlist: run(false), alerts_started: false, alerts_error: 'x' })
+    expect(m.tone).toBe('error')
   })
 })

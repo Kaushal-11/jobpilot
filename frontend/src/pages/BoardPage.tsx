@@ -1,7 +1,17 @@
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
-import { ArrowRight, ChevronRight, Command as CommandIcon, Filter, Search, X } from 'lucide-react'
+import { useMutation } from '@tanstack/react-query'
+import {
+  ArrowRight,
+  ChevronRight,
+  Command as CommandIcon,
+  Filter,
+  RefreshCw,
+  Search,
+  X,
+} from 'lucide-react'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useOutletContext } from 'react-router'
+import { toast } from 'sonner'
 import { FlightPath } from '../components/FlightPath'
 import { JobCard } from '../components/JobCard'
 import { Button } from '../components/ui/button'
@@ -26,6 +36,8 @@ import {
   jobCompany,
   jobTitle,
 } from '../lib/status'
+import { api } from '../lib/api'
+import { checkNowMessage } from '../lib/checks'
 import type { Job, JobSource, Language } from '../lib/types'
 import { cn } from '../lib/utils'
 
@@ -227,6 +239,29 @@ function Lane({
   )
 }
 
+/** Look for new jobs now (Gmail alerts through n8n, and the watchlist) instead of
+ *  waiting for n8n's next hourly run. New jobs arrive through the live stream. */
+function CheckNowButton() {
+  const check = useMutation({
+    mutationFn: api.checkNow,
+    onSuccess: (result) => {
+      const { tone, text } = checkNowMessage(result)
+      toast[tone](text)
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  })
+  return (
+    <Button
+      onClick={() => check.mutate()}
+      disabled={check.isPending}
+      title="Read new Gmail job alerts and check the watchlist now"
+    >
+      <RefreshCw aria-hidden className={cn(check.isPending && 'animate-spin')} />
+      {check.isPending ? 'Checking' : 'Check now'}
+    </Button>
+  )
+}
+
 export function BoardPage() {
   const { openCommandBar } = useOutletContext<ShellContext>()
   const jobs = useJobs()
@@ -269,9 +304,12 @@ export function BoardPage() {
             </p>
           )}
         </div>
-        <Button variant="primary" onClick={openCommandBar}>
-          <CommandIcon aria-hidden /> Add a job <Kbd>Ctrl K</Kbd>
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <CheckNowButton />
+          <Button variant="primary" onClick={openCommandBar}>
+            <CommandIcon aria-hidden /> Add a job <Kbd>Ctrl K</Kbd>
+          </Button>
+        </div>
       </div>
 
       {jobs.isError && (

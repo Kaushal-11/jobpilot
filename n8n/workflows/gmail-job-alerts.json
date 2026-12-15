@@ -11,14 +11,14 @@
         -220
       ],
       "parameters": {
-        "content": "## JobPilot: Gmail job alerts\nReads job alert emails (label JobAlerts, last 2 days) and sends each to JobPilot. Changes nothing in Gmail; JobPilot skips links it already has.",
+        "content": "## JobPilot: Gmail job alerts\nEvery hour, and when you press Check now in JobPilot, reads job alert emails (label JobAlerts, last 2 days) and sends each to JobPilot. Changes nothing in Gmail; JobPilot skips links it already has.",
         "width": 520,
         "height": 160
       }
     },
     {
       "id": "e2632871-d449-488d-8f43-072a2090a394",
-      "name": "Every 3 hours",
+      "name": "Every hour",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
@@ -30,7 +30,7 @@
           "interval": [
             {
               "field": "hours",
-              "hoursInterval": 3
+              "hoursInterval": 1
             }
           ]
         }
@@ -46,6 +46,24 @@
         200
       ],
       "parameters": {}
+    },
+    {
+      "id": "7d4c2a91-5b3e-4f8a-9c61-2e8b0f4d6a17",
+      "name": "Check now webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        400
+      ],
+      "webhookId": "c3b9e1f2-8a47-4d65-b0e3-91f7a2c5d804",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "check-alerts",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      }
     },
     {
       "id": "0b076ed2-3093-4925-bb29-b257109226fa",
@@ -96,17 +114,6 @@
     }
   ],
   "connections": {
-    "Every 3 hours": {
-      "main": [
-        [
-          {
-            "node": "Read job alerts",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Run now": {
       "main": [
         [
@@ -123,6 +130,28 @@
         [
           {
             "node": "Send to JobPilot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every hour": {
+      "main": [
+        [
+          {
+            "node": "Read job alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check now webhook": {
+      "main": [
+        [
+          {
+            "node": "Read job alerts",
             "type": "main",
             "index": 0
           }

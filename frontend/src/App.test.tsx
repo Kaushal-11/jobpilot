@@ -86,6 +86,19 @@ describe('Pipeline board', () => {
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
   })
 
+  it('checks for new jobs now and says when n8n is down', async () => {
+    const api = baseApi([])
+    api.on('POST', '/checks/now', {
+      watchlist: { started: true, running: true, skipped: null },
+      alerts_started: false,
+      alerts_error: 'n8n is not reachable. Start Docker Desktop (n8n runs in it).',
+    })
+    renderRoute('/')
+    fireEvent.click(await screen.findByRole('button', { name: 'Check now' }))
+    expect(await screen.findByText(/Gmail alerts not checked/)).toBeInTheDocument()
+    expect(api.calls.some((c) => c.method === 'POST' && c.path === '/checks/now')).toBe(true)
+  })
+
   it('lists jobs waiting on you and filters the board by search', async () => {
     baseApi([
       makeJob({ id: 1, role: 'Speech ML Intern', company: 'Lumora' }),

@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import (
     answers,
+    checks,
     contacts,
     cv,
     drafts,
@@ -71,6 +72,7 @@ def create_app() -> FastAPI:
         sources,
         stream,
         watchlist,
+        checks,
     ):
         api.include_router(module.router)
     app.include_router(api)

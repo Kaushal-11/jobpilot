@@ -100,7 +100,7 @@ def ingest_email(
     targets: TargetsDep,
     prefetch: PrefetchDep,
 ) -> EmailIngestResult:
-    """Add the jobs in one Gmail job alert email (n8n calls this every 3 hours).
+    """Add the jobs in one Gmail job alert email (n8n calls this every hour).
 
     StepStone, XING and Indeed alerts are read as job blocks (title, company, place, job
     type) from the email's plain text; their StepStone and XING click links are resolved

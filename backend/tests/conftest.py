@@ -4,6 +4,7 @@ Tests never touch `data/jobpilot.db` and never call Claude or external APIs.
 """
 
 import subprocess
+import tempfile
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -19,8 +20,10 @@ import app.llm.claude as claude_mod
 import app.models  # noqa: F401  (registers tables)
 import app.services.notify as notify_mod
 import app.tools.browser as browser_mod
+from app.api.checks import alert_trigger
 from app.api.deps import link_resolver, n8n_secret, page_prefetcher, target_rules
 from app.api.sources import ba_deps
+from app.api.watchlist import daily_path
 from app.db import get_session, get_session_factory, make_engine
 from app.main import create_app
 from app.models import Job, JobCreate
@@ -73,6 +76,11 @@ def override_all(app: FastAPI, engine: Engine) -> None:
     app.dependency_overrides[link_resolver] = lambda: lambda links: {}
     # Never the user's editable data/targets.yaml: keep every job unless a test says so.
     app.dependency_overrides[target_rules] = lambda: KEEP_ALL
+    # The once-a-day marker lives in a fresh temp folder, never in data/.
+    marker = Path(tempfile.mkdtemp(prefix="jobpilot-daily-")) / "daily_runs.json"
+    app.dependency_overrides[daily_path] = lambda: marker
+    # "Check now" never calls the real n8n.
+    app.dependency_overrides[alert_trigger] = lambda: lambda: "n8n is off in tests."
     # Job pages are never read in the background during tests.
     app.dependency_overrides[page_prefetcher] = lambda: lambda job_ids: None
     # The Bundesagentur search never runs for real in tests.

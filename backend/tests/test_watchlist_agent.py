@@ -732,15 +732,22 @@ def test_check_one_and_all(api: TestClient, fakes: Fakes) -> None:
     body = res.json()
     assert body["status"] == "ok" and body["found"] == 4 and len(body["created"]) == 2
     assert body["company"]["last_new_job_ids"] == body["created"]
-    assert api.post("/api/watchlist/check", json={}).status_code == 202
-    assert api.get("/api/watchlist/run").json() == {"started": False, "running": False}
+    first = api.post("/api/watchlist/check", json={})  # n8n's hourly call
+    assert first.status_code == 202 and first.json()["started"] is True
+    idle = {"started": False, "running": False, "skipped": None}
+    assert api.get("/api/watchlist/run").json() == idle
+    # The next hourly call the same day starts nothing.
+    again = api.post("/api/watchlist/check", json={"force": False}).json()
+    assert again == {"started": False, "running": False, "skipped": "Already checked today."}
+    # A person can always check again.
+    assert api.post("/api/watchlist/check", json={"manual": True}).json()["started"] is True
 
 
-def test_check_all_is_refused_while_running(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_check_all_while_running(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(agent, "start_in_background", lambda work: False)
-    assert client.post("/api/watchlist/check").status_code == 409
+    assert client.post("/api/watchlist/check", json={"manual": True}).status_code == 409
+    scheduled = client.post("/api/watchlist/check").json()
+    assert scheduled["started"] is False and "already going" in scheduled["skipped"]
 
 
 def test_discover_one(api: TestClient, fakes: Fakes) -> None:
@@ -763,7 +770,8 @@ def test_watchlist_workflow_file() -> None:
     http = next(n for n in workflow["nodes"] if n["type"] == "n8n-nodes-base.httpRequest")
     assert http["parameters"]["url"].endswith("/api/watchlist/check")
     schedule = next(n for n in workflow["nodes"] if n["type"] == "n8n-nodes-base.scheduleTrigger")
-    assert schedule["parameters"]["rule"]["interval"][0]["triggerAtHour"] == 8
+    assert schedule["parameters"]["rule"]["interval"][0] == {"field": "hours", "hoursInterval": 1}
+    assert json.loads(http["parameters"]["jsonBody"]) == {"force": False}  # not manual
 
 
 # ---------- Gmail alerts: target filter ----------

@@ -4,12 +4,12 @@ n8n connects JobPilot to Gmail. It runs locally in Docker and is reachable only 
 
 | Workflow | What it does | Gmail access |
 |---|---|---|
-| `gmail-job-alerts.json` | Every 3 hours, reads emails labelled `JobAlerts` from the last 2 days and sends each one to `POST /api/jobs/ingest-email`. JobPilot pulls out the job links and skips links it already has. | Read only. Nothing in Gmail is changed. |
+| `gmail-job-alerts.json` | Every hour, and when you press **Check now** on the board (webhook `check-alerts`), reads emails labelled `JobAlerts` from the last 2 days and sends each one to `POST /api/jobs/ingest-email`. JobPilot pulls out the job links and skips links it already has, so frequent runs cost nothing extra. | Read only. Nothing in Gmail is changed. |
 | `create-draft.json` | Webhook `create-draft`: makes a Gmail draft with the tailored CV attached. | Creates drafts. **Never sends.** |
 | `notify.json` | Webhook `notify`: emails your own address when a job needs a pasted job description, has questions for you, or is ready for review, and once a day when the watchlist finds new matches. | Sends only to you. |
-| `watchlist.json` | Every day at 08:00, calls `POST /api/watchlist/check`. JobPilot checks the careers pages of the companies on the Watchlist page and adds matching jobs as `new`. | None. |
+| `watchlist.json` | Every hour, calls `POST /api/watchlist/check`. JobPilot runs the check at most once a day (the first call that day wins), so a PC started late still gets that day's check. It checks the careers pages of the companies on the Watchlist page and adds matching jobs as `new`. | None. |
 
-Both webhooks and the ingest endpoint check a shared secret in the `X-JobPilot-Secret` header. The secret lives in the project's `.env` (`JOBPILOT_N8N_WEBHOOK_SECRET`) and in an n8n credential. It is never in the workflow files.
+The webhooks and the ingest endpoints check a shared secret in the `X-JobPilot-Secret` header. The secret lives in the project's `.env` (`JOBPILOT_N8N_WEBHOOK_SECRET`) and in an n8n credential. It is never in the workflow files.
 
 ## 1. Start n8n
 
@@ -57,6 +57,7 @@ Open each workflow and pick the credentials:
 |---|---|---|
 | Gmail job alerts | Read job alerts | Gmail OAuth2 |
 | Gmail job alerts | Send to JobPilot | Header Auth |
+| Gmail job alerts | Check now webhook | Header Auth |
 | create Gmail draft | Create draft webhook | Header Auth |
 | create Gmail draft | Create Gmail draft | Gmail OAuth2 |
 | notify me | Notify webhook | Header Auth |
@@ -66,6 +67,8 @@ Open each workflow and pick the credentials:
 In **notify me → Email me**, replace `YOUR_OWN_GMAIL_ADDRESS` with your address.
 
 Then switch each workflow to **Active**.
+
+n8n only runs while Docker Desktop is running, and its calls only land while the JobPilot backend is running. A run that finds the backend off fails and is simply repeated the next hour; no alert is lost, because each run reads the last 2 days.
 
 ## 5. The JobAlerts label
 
