@@ -86,7 +86,7 @@ The alerts workflow does not save data from successful runs, because the emails 
 
 ## 6. Check it
 
-With the backend running (`.venv\Scripts\python -m uvicorn app.main:app --app-dir backend`):
+With the backend running (`jp_env\Scripts\python -m uvicorn app.main:app --app-dir backend`):
 
 - **Alerts**: open *Gmail job alerts* and click **Execute workflow**. New jobs appear on the board with source `gmail`.
 - **Drafts**: on a job in review, click **Create Gmail draft**. The draft appears in Gmail with the CV attached.

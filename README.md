@@ -116,42 +116,58 @@ Known gaps flagged as missing or partial: 9/12. Of the three misses, two were sk
 The first run also found three bugs, now fixed with tests: a new wording of the Pro usage-limit message was not recognised (jobs would fail instead of pausing), the model name SeamlessM4T was flagged as the stock word "seamless", and gap summaries ran past their length limit on the first try, costing a retry each time.
 
 ```powershell
-.venv\Scripts\python eval\collect.py --count 10   # refresh the JD set (public feeds only)
-.venv\Scripts\python eval\run.py                  # about 60 claude -p calls; resumable
+jp_env\Scripts\python eval\collect.py --count 10   # refresh the JD set (public feeds only)
+jp_env\Scripts\python eval\run.py                  # about 60 claude -p calls; resumable
 ```
 
 ## Run it
 
 Requirements: Python 3.11+, Node.js LTS, a LaTeX distribution with `latexmk` (MiKTeX on Windows, TeX Live elsewhere), and [Claude Code](https://docs.claude.com/en/docs/claude-code) signed in to a Claude plan: every model call is `claude -p`, so there are no API keys. Optional: Docker for n8n (Gmail alerts, drafts, notifications) and a free Hunter.io key (HR emails). I built and use it on Windows with PowerShell; the commands below are for that.
 
+### First-time setup
+
 ```powershell
 git clone https://github.com/Kaushal-11/jobpilot.git
 cd jobpilot
 
-# Backend
-python -m venv .venv
-.venv\Scripts\pip install -e backend[dev]
-.venv\Scripts\python -m playwright install chromium   # headless browser, about 150 MB
-copy .env.example .env                                # then fill in what you use
-.venv\Scripts\python scripts\init_profile.py          # example profile into cv/ and data/
-cd backend; ..\.venv\Scripts\alembic upgrade head; cd ..
-.venv\Scripts\python -m uvicorn app.main:app --app-dir backend --reload
+# Backend: Python environment in jp_env
+python -m venv jp_env
+jp_env\Scripts\python -m pip install -e backend[dev]
+jp_env\Scripts\python -m playwright install chromium   # headless browser, about 150 MB
+copy .env.example .env                                 # then fill in what you use
+jp_env\Scripts\python scripts\init_profile.py          # example profile into cv/ and data/
+cd backend; ..\jp_env\Scripts\python -m alembic upgrade head; cd ..
 
-# Frontend (http://localhost:5173)
-cd frontend; npm install; npm run dev
+# Frontend
+cd frontend; npm install; cd ..
 
-# n8n (http://localhost:5678), see n8n/README.md for the Gmail setup
-docker compose -f n8n/docker-compose.yml up -d
-# n8n reads the alert emails every hour and triggers the watchlist check (run at most once a day);
-# the board's Check now button does both at once
+# n8n (optional): start Docker Desktop, then create the container once
+docker compose -f n8n/docker-compose.yml up -d        # then follow n8n/README.md for Gmail
 ```
+
+### Every time you use it
+
+Run each part in its own PowerShell window, from the project folder:
+
+1. **n8n (optional).** Start Docker Desktop. The `jobpilot-n8n` container starts with it; if it does not, run `docker compose -f n8n/docker-compose.yml up -d`.
+2. **Backend** (http://localhost:8000):
+   ```powershell
+   jp_env\Scripts\python -m uvicorn app.main:app --app-dir backend --reload
+   ```
+3. **Frontend** (http://localhost:5173):
+   ```powershell
+   cd frontend; npm run dev
+   ```
+4. **Open http://localhost:5173.** While Docker and the backend run, n8n reads the alert emails every hour and triggers the watchlist check (which runs at most once a day). Press **Check now** on the board to do both straight away.
+
+To stop, press Ctrl+C in the backend and frontend windows. n8n stops when you quit Docker Desktop.
 
 After `init_profile.py` the app runs with a made-up person, Alex Example, so you can try everything before adding your own CV.
 
 Checks (the tests always use the example profile in `examples/cv/`, never your own `cv/`):
 
 ```powershell
-cd backend; ..\.venv\Scripts\python -m pytest; ..\.venv\Scripts\python -m ruff check app tests; ..\.venv\Scripts\python -m mypy app tests
+cd backend; ..\jp_env\Scripts\python -m pytest; ..\jp_env\Scripts\python -m ruff check app tests; ..\jp_env\Scripts\python -m mypy app tests
 cd frontend; npm test; npm run typecheck; npm run lint; npm run build
 ```
 

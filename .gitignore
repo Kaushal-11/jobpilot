@@ -26,6 +26,7 @@
 
 # ---------- Python ----------
 .venv/
+jp_env/
 __pycache__/
 *.py[cod]
 *.egg-info/

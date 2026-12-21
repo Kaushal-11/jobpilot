@@ -5,7 +5,7 @@ Reads the public job APIs of watchlist companies (Greenhouse, Ashby, Personio,
 SmartRecruiters), keeps postings that match data/targets.yaml, and saves the full text
 of a varied sample to eval/jds/<id>.md. These are company feeds, never job boards.
 
-    .venv\\Scripts\\python eval\\collect.py --count 10
+    jp_env\\Scripts\\python eval\\collect.py --count 10
 """
 
 from __future__ import annotations

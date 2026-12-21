@@ -8,9 +8,9 @@ not run, so no Hunter credits are used and nothing reaches Gmail.
 Each JD costs about 4 to 8 `claude -p` calls on the Pro plan. Results are saved per JD, so
 a run stopped by the usage limit continues where it stopped:
 
-    .venv\\Scripts\\python eval\\run.py                # new run
-    .venv\\Scripts\\python eval\\run.py --resume <id>  # continue a run
-    .venv\\Scripts\\python eval\\run.py --report <id>  # only rebuild the report
+    jp_env\\Scripts\\python eval\\run.py                # new run
+    jp_env\\Scripts\\python eval\\run.py --resume <id>  # continue a run
+    jp_env\\Scripts\\python eval\\run.py --report <id>  # only rebuild the report
 """
 
 from __future__ import annotations

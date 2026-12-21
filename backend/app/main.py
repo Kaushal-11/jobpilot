@@ -1,6 +1,6 @@
 """FastAPI application factory. Run with:
 
-.venv\\Scripts\\python -m uvicorn app.main:app --app-dir backend --reload
+jp_env\\Scripts\\python -m uvicorn app.main:app --app-dir backend --reload
 """
 
 import logging

@@ -1,6 +1,6 @@
 """Live checks against the real `claude -p`. Skipped by default; they use Pro-plan usage.
 
-Run them yourself:  .venv\\Scripts\\python -m pytest -m claude backend\\tests\\test_claude_live.py
+Run them yourself:  jp_env\\Scripts\\python -m pytest -m claude backend\\tests\\test_claude_live.py
 Optional: set JOBPILOT_LIVE_JOB_URL to a public job posting to test intake end to end.
 """
 

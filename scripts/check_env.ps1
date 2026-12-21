@@ -29,9 +29,9 @@ function Get-FirstLine {
 }
 
 # Python venv
-$venvPy = Join-Path $root '.venv\Scripts\python.exe'
+$venvPy = Join-Path $root 'jp_env\Scripts\python.exe'
 $ok = Test-Path $venvPy
-$detail = if ($ok) { Get-FirstLine $venvPy @('--version') } else { 'no .venv (run: py -3.11 -m venv .venv)' }
+$detail = if ($ok) { Get-FirstLine $venvPy @('--version') } else { 'no jp_env (run: py -3.11 -m venv jp_env)' }
 Write-Check 'venv' $ok $detail 'backend'
 if (-not $ok) { $missing++ }
 
