@@ -11,6 +11,8 @@ from app.db import SessionFactory, get_session_factory
 from app.llm.claude import ClaudeUsageLimit
 from app.models import (
     CheckStatus,
+    Job,
+    JobStatus,
     WatchlistCompany,
     WatchlistCreate,
     WatchlistRead,
@@ -41,10 +43,25 @@ def _commit_or_409(session: SessionDep) -> None:
         ) from exc
 
 
+def _skipped_ids(session: SessionDep, ids: set[int]) -> set[int]:
+    if not ids:
+        return set()
+    query = select(Job.id).where(col(Job.id).in_(ids), Job.status == JobStatus.SKIPPED)
+    return {i for i in session.exec(query).all() if i is not None}
+
+
 @router.get("")
 def list_watchlist(session: SessionDep) -> list[WatchlistRead]:
+    """The companies. Their last new matches leave out jobs that were filtered out or
+    skipped since the check, so a card only links to jobs that are still on the board."""
     rows = session.exec(select(WatchlistCompany).order_by(col(WatchlistCompany.company))).all()
-    return [WatchlistRead.model_validate(r) for r in rows]
+    gone = _skipped_ids(session, {i for r in rows for i in (r.last_new_job_ids or [])})
+    out = []
+    for row in rows:
+        read = WatchlistRead.model_validate(row)
+        read.last_new_job_ids = [i for i in read.last_new_job_ids if i not in gone]
+        out.append(read)
+    return out
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)

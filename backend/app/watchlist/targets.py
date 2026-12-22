@@ -20,6 +20,10 @@ _SHORT = 4  # terms up to this length must match as whole words (AI, KI, ML, RAG
 
 
 class LocationRules(BaseModel):
+    """Where a job must be. A location passes only when it names one of the countries or
+    cities (or ends in the country code DE). With remote_ok, a location that only says
+    "remote" is not rejected at once: the job page decides once it has been read."""
+
     countries: list[str] = []
     cities: list[str] = []
     remote_ok: bool = True
@@ -61,6 +65,22 @@ class TargetRules(BaseModel):
 class Match:
     ok: bool
     reason: str
+    # The location gives no place yet (empty, "Remote", "2 Locations"): the job may stay
+    # until its page is read, and the filter then decides with `place_after_page`.
+    unknown: bool = False
+
+
+_REMOTE = re.compile(
+    r"remote|home ?office|mobil(es)? arbeiten|work from home|telearbeit", re.IGNORECASE
+)
+_SEVERAL = re.compile(
+    r"^\d+\s+(locations|standorte|orte)$|multiple locations|mehrere standorte|various",
+    re.IGNORECASE,
+)
+_NATIONWIDE = re.compile(r"(?<!\w)(deutschlandweit|bundesweit)(?!\w)", re.IGNORECASE)
+# The ISO code at the end ("Leipzig, de", "Munich, DE") or start ("DE - Berlin", "DEU-Ulm").
+# Lower-case "de" inside a name ("Comunidad de Madrid") is not a code.
+_CODE = re.compile(r"(?:^|[,(/|]\s*)(?:de|deu)\s*\)?\s*$|^(?:de|deu)\s*[-\u2013,:]", re.IGNORECASE)
 
 
 def _pattern(term: str) -> re.Pattern[str]:
@@ -73,6 +93,18 @@ def _pattern(term: str) -> re.Pattern[str]:
 
 def _first(terms: list[str], text: str) -> str | None:
     return next((t for t in terms if _pattern(t).search(text)), None)
+
+
+def _place(terms: list[str], text: str) -> str | None:
+    """A place name as a whole word: "Essen" is not "Essendon", "Hagen" not "Hagenberg"."""
+    return next(
+        (
+            t
+            for t in terms
+            if t.strip() and re.search(rf"(?<!\w){re.escape(t.strip())}(?!\w)", text, re.IGNORECASE)
+        ),
+        None,
+    )
 
 
 class Targets:
@@ -103,16 +135,41 @@ class Targets:
         return Match(False, "no target word in the title")
 
     def location(self, location: str | None) -> Match:
+        """Whether the location is in one of the target places.
+
+        Strict: "San Francisco (remote)" fails, "Munich, Germany (remote)" passes. A
+        location without any place ("", "Remote", "2 Locations") is `unknown`: it passes
+        here, and `place_after_page` decides once the job page has been read."""
         loc = (location or "").strip()
-        if not loc:
-            return Match(True, "no location given")
         rules = self.rules.locations
-        if rules.remote_ok and re.search(r"remote|home ?office|mobil", loc, re.IGNORECASE):
-            return Match(True, "remote")
-        place = _first(rules.countries + rules.cities, loc)
+        if not rules.countries and not rules.cities:
+            return Match(True, "no places set")
+        if not loc:
+            return Match(True, "no location given yet", unknown=True)
+        place = _place(rules.countries + rules.cities, loc)
         if place:
             return Match(True, f"in {place}")
-        return Match(False, f"location '{loc[:60]}' is not a target location")
+        if _NATIONWIDE.search(loc) or (_CODE.search(loc) and _is_germany(rules)):
+            return Match(True, "in Germany")
+        if _SEVERAL.search(loc):
+            return Match(True, f"'{loc[:60]}' names no place yet", unknown=True)
+        remote = _REMOTE.search(loc)
+        if remote and not _REMOTE.sub("", loc).strip(" ,;:/|()-\u2013\u00b7"):
+            if rules.remote_ok:
+                return Match(True, "remote, country not given yet", unknown=True)
+            return Match(False, "remote jobs are turned off")
+        return Match(False, f"'{loc[:60]}' is not in your places")
+
+    def place_after_page(self, location: str | None, *, page_read: bool) -> Match:
+        """The final location check, once the job page was read (or could not be read):
+        a location that is still unknown fails too."""
+        match = self.location(location)
+        if match.ok and match.unknown:
+            how = (
+                "after reading the job page" if page_read else "and the job page could not be read"
+            )
+            return Match(False, f"location unknown {how}")
+        return match
 
     def job(self, title: str, location: str | None = None) -> Match:
         by_title = self.title(title)
@@ -122,6 +179,11 @@ class Targets:
         if not by_place.ok:
             return by_place
         return Match(True, f"{by_title.reason}, {by_place.reason}")
+
+
+def _is_germany(rules: LocationRules) -> bool:
+    names = {c.strip().lower() for c in rules.countries}
+    return bool(names & {"germany", "deutschland"})
 
 
 def parse_targets(text: str) -> Targets:
@@ -146,6 +208,11 @@ _HEADER = """\
 # title, and an `ai` word is in it (or a `software` word together with an `entry_level`
 # word), and its location is allowed. Entries match at the start of a word; entries of up
 # to 4 characters (AI, KI, ML) must be the whole word.
+#
+# locations (strict): a job from alerts or the watchlist must name one of the countries or
+# cities (whole words) or end in the code DE. "San Francisco (remote)" fails. A location
+# with no place ("Remote", "2 Locations") waits until the job page is read; if the page
+# names no place either, the job goes to "Filtered out".
 #
 # filter: what happens next for jobs from alerts, the watchlist and the BA search. The job
 # type (Werkstudent, internship, ...) is read from the title, the listing and the job text;

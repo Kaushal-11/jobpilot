@@ -1,4 +1,7 @@
 from fastapi.testclient import TestClient
+from sqlmodel import Session
+
+from app.models import Job, JobStatus, WatchlistCompany
 
 ENTRY = {
     "company": "DeepL",
@@ -49,3 +52,16 @@ def test_watchlist_validation_and_404(client: TestClient) -> None:
     assert client.post("/api/watchlist", json={**ENTRY, "ats": "taleo"}).status_code == 422
     assert client.patch("/api/watchlist/999", json={"active": False}).status_code == 404
     assert client.delete("/api/watchlist/999").status_code == 404
+
+
+def test_cards_hide_matches_that_left_the_board(client: TestClient, session: Session) -> None:
+    kept = Job(url="https://jobs.example.com/1", role="Werkstudent KI", status=JobStatus.NEW)
+    gone = Job(url="https://jobs.example.com/2", role="AI Engineer", status=JobStatus.SKIPPED)
+    session.add_all([kept, gone])
+    session.commit()
+    entry = WatchlistCompany(company="DeepL", careers_url="https://jobs.example.com/deepl")
+    entry.last_new_job_ids = [kept.id or 0, gone.id or 0]
+    session.add(entry)
+    session.commit()
+    [card] = client.get("/api/watchlist").json()
+    assert card["last_new_job_ids"] == [kept.id]

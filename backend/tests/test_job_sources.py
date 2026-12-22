@@ -534,6 +534,26 @@ def test_prefetch_stores_text_and_full_title(session: Session) -> None:
     assert events[-1].step == "prefetch"
 
 
+def test_prefetch_takes_the_place_from_the_page_when_the_listing_has_none(
+    session: Session,
+) -> None:
+    remote = _new_job(session, "https://jobs.example.com/r", "Werkstudent KI")
+    several = _new_job(session, "https://jobs.example.com/s", "Werkstudent KI 2")
+    placed = _new_job(session, "https://jobs.example.com/p", "Werkstudent KI 3")
+    for job, location in ((remote, "Remote"), (several, "2 Locations"), (placed, "Erlangen")):
+        job.location = location
+        session.add(job)
+    session.commit()
+    page = FetchResult(ok=True, jd_text=LONG, location="Bengaluru, India")
+    ids = [j.id or 0 for j in (remote, several, placed)]
+    prefetch_jobs(_prefetch(session, lambda url: page), ids)
+    for job in (remote, several, placed):
+        session.refresh(job)
+    assert remote.location == "Bengaluru, India (Remote)"
+    assert several.location == "Bengaluru, India (2 Locations)"
+    assert placed.location == "Erlangen"  # a real place is kept
+
+
 def test_prefetch_skips_a_job_whose_full_title_is_no_target(session: Session) -> None:
     job = _new_job(session, "https://jobs.example.com/b", "Werkstudent Fin...")
     page = FetchResult(ok=True, jd_text=LONG, title="Werkstudent Finance Controlling")

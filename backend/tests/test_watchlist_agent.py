@@ -72,18 +72,46 @@ def test_title_rules(title: str, ok: bool) -> None:
 
 
 @pytest.mark.parametrize(
-    ("location", "ok"),
+    ("location", "ok", "unknown"),
     [
-        ("Munich, Germany", True),
-        ("München", True),
-        ("Remote - EU", True),
-        (None, True),
-        ("Paris, France", False),
-        ("Madrid, Comunidad de Madrid", False),
+        ("Munich, Germany", True, False),
+        ("München", True, False),
+        ("Munich, Germany (remote)", True, False),
+        ("Leipzig, de", True, False),  # the country code at the end
+        ("DE - Kassel", True, False),
+        ("Remote (DE)", True, False),
+        ("deutschlandweit", True, False),
+        ("Berlin, Germany; Bengaluru, India", True, False),
+        ("Remote", True, True),  # no place yet: the job page decides
+        ("Homeoffice", True, True),
+        ("2 Locations", True, True),
+        (None, True, True),
+        ("Remote - EU", False, False),
+        ("San Francisco (remote)", False, False),
+        ("Bengaluru, BDC7C", False, False),
+        ("Paris, France", False, False),
+        ("Madrid, Comunidad de Madrid", False, False),  # "de" inside a name is no code
+        ("Berliner Platz, Wien", False, False),  # place names match as whole words
     ],
 )
-def test_location_rules(location: str | None, ok: bool) -> None:
-    assert TARGETS.location(location).ok is ok
+def test_location_rules(location: str | None, ok: bool, unknown: bool) -> None:
+    match = TARGETS.location(location)
+    assert (match.ok, match.unknown) == (ok, unknown)
+
+
+def test_unknown_place_fails_once_the_page_was_read() -> None:
+    assert not TARGETS.place_after_page("Remote", page_read=True).ok
+    unread = TARGETS.place_after_page(None, page_read=False)
+    assert unread.reason == "location unknown and the job page could not be read"
+    assert TARGETS.place_after_page("Berlin (Remote)", page_read=True).ok
+
+
+def test_remote_off_rejects_bare_remote_and_no_places_means_anywhere() -> None:
+    strict = parse_targets(RULES.replace("remote_ok: true", "remote_ok: false"))
+    assert strict.location("Remote").reason == "remote jobs are turned off"
+    assert strict.location("Berlin (remote)").ok
+    anywhere = parse_targets("ai: [AI]\n")
+    assert anywhere.location("San Francisco").ok and not anywhere.location(None).unknown
 
 
 def test_job_needs_title_and_location() -> None:

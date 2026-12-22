@@ -57,6 +57,14 @@ def _wants_page(job: Job | None) -> bool:
     return job is not None and job.status == JobStatus.NEW and bool(job.url) and not job.jd_text
 
 
+def _place_from_page(targets: Targets, job: Job, page: FetchResult) -> None:
+    """A listing location without a place ("Remote", "2 Locations") gives way to the
+    page's location, keeping the listing's words: "Munich, DE (Remote)"."""
+    if not job.location or not page.location or not targets.location(job.location).unknown:
+        return
+    job.location = f"{page.location} ({job.location})"[:200]
+
+
 def prefetch_one(deps: PrefetchDeps, session: Session, job: Job, summary: PrefetchSummary) -> None:
     assert job.id is not None and job.url is not None
     was_cut = bool(job.role and job.role.endswith(("...", "…")))
@@ -77,6 +85,7 @@ def prefetch_one(deps: PrefetchDeps, session: Session, job: Job, summary: Prefet
         summary.unread.append(job.id)
         return
     job.jd_text = result.jd_text
+    _place_from_page(deps.targets(), job, result)
     fill_from_page(job, result)
     listing["page"] = {"read": True, "method": result.method}
     job.listing = listing

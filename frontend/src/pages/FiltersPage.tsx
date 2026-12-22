@@ -458,7 +458,7 @@ function FiltersForm({ state }: { state: FilterState }) {
           <Card
             icon={<MapPin />}
             title="Places"
-            hint="A job must be in one of these cities, or remote in one of these countries."
+            hint="A job must name one of these cities or countries. Jobs anywhere else, remote jobs abroad included, go to Filtered out."
           >
             <div className="space-y-4">
               <TagInput
@@ -475,8 +475,8 @@ function FiltersForm({ state }: { state: FilterState }) {
               <Switch
                 checked={draft.locations.remote_ok}
                 onChange={(remote_ok) => set({ locations: { ...draft.locations, remote_ok } })}
-                label="Keep remote jobs"
-                hint="Remote roles anywhere in the countries above pass, wherever the office is."
+                label="Remote jobs in these places"
+                hint="A job that only says Remote waits until its page is read, then must name one of these places."
               />
             </div>
           </Card>

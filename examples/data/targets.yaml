@@ -6,6 +6,11 @@
 # word), and its location is allowed. Entries match at the start of a word; entries of up
 # to 4 characters (AI, KI, ML) must be the whole word.
 #
+# locations (strict): a job from alerts or the watchlist must name one of the countries or
+# cities (whole words) or end in the code DE. "San Francisco (remote)" fails. A location
+# with no place ("Remote", "2 Locations") waits until the job page is read; if the page
+# names no place either, the job goes to "Filtered out".
+#
 # filter: what happens next for jobs from alerts, the watchlist and the BA search. The job
 # type (Werkstudent, internship, ...) is read from the title, the listing and the job text;
 # Claude then scores the fit against `looking_for`. Jobs below `min_fit` move to
@@ -135,6 +140,96 @@ locations:
   - freising
   - oberhaching
   - gilching
+  - koeln
+  - duesseldorf
+  - dortmund
+  - essen
+  - bremen
+  - hanover
+  - nuernberg
+  - duisburg
+  - bochum
+  - wuppertal
+  - bielefeld
+  - münster
+  - muenster
+  - augsburg
+  - mönchengladbach
+  - gelsenkirchen
+  - braunschweig
+  - brunswick
+  - kiel
+  - chemnitz
+  - magdeburg
+  - krefeld
+  - mainz
+  - lübeck
+  - luebeck
+  - erfurt
+  - oberhausen
+  - rostock
+  - kassel
+  - hagen
+  - potsdam
+  - saarbrücken
+  - saarbruecken
+  - hamm
+  - ludwigshafen
+  - oldenburg
+  - mülheim
+  - osnabrück
+  - osnabrueck
+  - leverkusen
+  - solingen
+  - herne
+  - neuss
+  - regensburg
+  - paderborn
+  - offenbach
+  - fuerth
+  - würzburg
+  - wuerzburg
+  - heilbronn
+  - pforzheim
+  - göttingen
+  - goettingen
+  - bottrop
+  - reutlingen
+  - bremerhaven
+  - koblenz
+  - remscheid
+  - trier
+  - recklinghausen
+  - jena
+  - moers
+  - salzgitter
+  - siegen
+  - gütersloh
+  - hildesheim
+  - cottbus
+  - kaiserslautern
+  - schwerin
+  - bayreuth
+  - passau
+  - landshut
+  - konstanz
+  - tübingen
+  - tuebingen
+  - esslingen
+  - ludwigsburg
+  - sindelfingen
+  - böblingen
+  - boeblingen
+  - ottobrunn
+  - neubiberg
+  - eschborn
+  - halle (saale)
+  - halle/saale
+  - halle an der saale
+  - bergisch gladbach
+  - bad homburg
+  - frankfurt am main
+  - freiburg im breisgau
   remote_ok: true
 arbeitsagentur:
   enabled: true

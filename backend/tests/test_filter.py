@@ -26,6 +26,7 @@ from app.filter.job_type import JobType, guess_type, years_required
 from app.filter.run import (
     FilterDeps,
     corrections,
+    drop_outside_places,
     pending_ids,
     reset_for_refilter,
     rule_reason,
@@ -254,6 +255,81 @@ def test_run_keeps_good_fits_and_filters_the_rest(session: Session) -> None:
     assert pasted.fit is None and pasted.status == JobStatus.NEW  # his own links are never filtered
     event = session.exec(select(JobEvent).where(JobEvent.job_id == low.id)).all()[-1]
     assert event.step == "filter" and event.message and event.message.startswith("Filtered out:")
+
+
+GERMANY = parse_targets(
+    """
+ai: [KI, AI]
+locations: {countries: [germany], cities: [nürnberg, berlin], remote_ok: true}
+filter:
+  job_types: [werkstudent, internship, part_time]
+  looking_for: Werkstudent jobs in AI
+  min_fit: 60
+  auto_skip: false
+"""
+)
+
+
+def test_jobs_outside_the_places_are_filtered_out_before_claude(session: Session) -> None:
+    berlin = _job(session, "Werkstudent KI Berlin", location="Berlin (Remote)")
+    india = _job(session, "Werkstudent KI Pune", location="Pune, PDC3B")
+    remote = _job(session, "Werkstudent KI remote", location="Remote")
+    unread = _job(session, "Werkstudent KI unread", jd_text=None, listing={"page": {"read": False}})
+    ba = _job(session, "Werkstudent KI BA", source=JobSource.ARBEITSAGENTUR, location="Fürth")
+    score, seen = _scores(
+        {
+            "Werkstudent KI Berlin": (80, "werkstudent", False),
+            "Werkstudent KI BA": (80, "werkstudent", False),
+        }
+    )
+    summary = run_filter(_deps(session, score, GERMANY))
+    assert summary.kept == [i for i in (berlin.id, ba.id) if i is not None]
+    assert summary.filtered == [i for i in (india.id, remote.id, unread.id) if i is not None]
+    assert [j.title for j in seen[0].jobs] == ["Werkstudent KI Berlin", "Werkstudent KI BA"]
+    for job in (india, remote, unread):
+        session.refresh(job)
+        # auto_skip is off, but a job outside the places still leaves the board
+        assert job.status == JobStatus.SKIPPED and job.fit is not None
+        assert job.fit["verdict"] == "out" and job.fit["rule"] == "place"
+    assert india.fit is not None and india.fit["reason"] == "'Pune, PDC3B' is not in your places"
+    assert remote.fit is not None
+    assert remote.fit["reason"] == "location unknown after reading the job page"
+    assert unread.fit is not None
+    assert unread.fit["reason"] == "location unknown and the job page could not be read"
+
+
+def test_restored_place_rejects_are_no_lesson_for_claude(session: Session) -> None:
+    india = _job(session, "Werkstudent KI Pune", location="Pune")
+    run_filter(_deps(session, _scores({})[0], GERMANY))
+    session.refresh(india)
+    transition_job(session, india, JobStatus.NEW, message="Restored from Filtered out.")
+    assert corrections(session) == []
+
+
+def test_drop_outside_places_cleans_up_jobs_kept_before(session: Session) -> None:
+    kept = {"verdict": "in", "by": "claude", "score": 80, "reason": "good"}
+    berlin = _job(session, "KI Berlin", location="Berlin", fit=dict(kept))
+    abroad = _job(session, "KI SF", location="San Francisco (remote)", fit=dict(kept))
+    waiting = _job(session, "KI waiting", jd_text=None)  # page not tried yet: wait for it
+    unknown = _job(session, "KI unknown", location="2 Locations")
+    pasted = _job(session, "KI pasted", source=JobSource.LINK, location="Paris")
+    restored = _job(session, "KI restored", location="London")
+    transition_job(session, restored, JobStatus.SKIPPED, step="filter", message="Filtered out.")
+    transition_job(session, restored, JobStatus.NEW, message="Restored from Filtered out.")
+    deps = _deps(session, _scores({})[0], GERMANY)
+
+    preview = drop_outside_places(deps, dry_run=True)
+    assert [i for i, _ in preview] == [abroad.id, unknown.id]
+    session.refresh(abroad)
+    before = abroad.status
+    assert before == JobStatus.NEW  # a dry run moves nothing
+
+    assert drop_outside_places(deps) == preview
+    for job in (berlin, abroad, waiting, unknown, pasted, restored):
+        session.refresh(job)
+    assert abroad.status == JobStatus.SKIPPED and unknown.status == JobStatus.SKIPPED
+    assert abroad.fit is not None and abroad.fit["rule"] == "place"
+    assert {berlin.status, waiting.status, pasted.status, restored.status} == {JobStatus.NEW}
 
 
 def test_jobs_wait_until_their_page_was_tried(session: Session) -> None:

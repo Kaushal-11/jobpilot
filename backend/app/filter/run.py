@@ -29,6 +29,10 @@ from app.watchlist.targets import FilterSettings, Targets, load_targets
 log = logging.getLogger("jobpilot.filter")
 
 FILTERED_SOURCES = frozenset({JobSource.GMAIL, JobSource.WATCHLIST, JobSource.ARBEITSAGENTUR})
+# Sources whose jobs must name a target place once their page was read. BA jobs are
+# checked against the places when the search adds them, and are all in Germany anyway.
+PLACE_CHECKED_SOURCES = frozenset({JobSource.GMAIL, JobSource.WATCHLIST})
+PLACE_RULE = "place"
 STUDENT_TYPES = frozenset({JobType.WERKSTUDENT, JobType.INTERNSHIP, JobType.THESIS})
 MAX_CORRECTIONS = 10
 SENIOR_YEARS = 3
@@ -89,6 +93,15 @@ def _wanted_label(settings: FilterSettings) -> str:
     return ", ".join(names) or "any type"
 
 
+def place_reason(targets: Targets, job: Job) -> str | None:
+    """Why the job is not in the target places, or None. Strict: once the page was tried,
+    a location that still names no place fails as well."""
+    if job.source not in PLACE_CHECKED_SOURCES:
+        return None
+    match = targets.place_after_page(job.location, page_read=bool(job.jd_text))
+    return None if match.ok else match.reason
+
+
 def rule_reason(settings: FilterSettings, guess: TypeGuess) -> str | None:
     """Why the rules alone drop the job, or None to let Claude score it."""
     wanted = _wanted(settings)
@@ -127,6 +140,7 @@ def _record(
     reason: str,
     job_type: JobType,
     score: int | None,
+    rule: str | None = None,
 ) -> None:
     job.fit = {
         "verdict": verdict,
@@ -136,9 +150,12 @@ def _record(
         "reason": reason[:300],
         "at": utcnow().isoformat(),
     }
+    if rule:
+        job.fit["rule"] = rule
     job.updated_at = utcnow()
     session.add(job)
-    if verdict == "out" and settings.auto_skip:
+    # A job outside the target places always leaves the board, whatever auto_skip says.
+    if verdict == "out" and (settings.auto_skip or rule == PLACE_RULE):
         transition_job(
             session, job, JobStatus.SKIPPED, step="filter", message=f"Filtered out: {reason}"
         )
@@ -147,6 +164,52 @@ def _record(
     shown = f"fit {score}" if score is not None else LABEL[job_type]
     record_event(session, job, job.status, step="filter", message=f"{label} ({shown}): {reason}")
     session.commit()
+
+
+def _record_place(
+    session: Session, job: Job, settings: FilterSettings, reason: str, job_type: JobType
+) -> None:
+    _record(
+        session,
+        job,
+        settings,
+        verdict="out",
+        by="rules",
+        reason=reason,
+        job_type=job_type,
+        score=None,
+        rule=PLACE_RULE,
+    )
+
+
+def drop_outside_places(deps: FilterDeps, *, dry_run: bool = False) -> list[tuple[int, str]]:
+    """Move new jobs that are not in the target places to Filtered out, also those the
+    filter kept before the place rule was strict. Jobs whose page was never tried wait
+    for it. Jobs the user restored stay (that was his decision). Returns (id, reason)."""
+    targets = deps.targets()
+    settings = targets.rules.filter
+    moved: list[tuple[int, str]] = []
+    with deps.session_factory() as session:
+        jobs = session.exec(
+            select(Job).where(Job.status == JobStatus.NEW).order_by(col(Job.id))
+        ).all()
+        for job in jobs:
+            if job.id is None or job.source not in PLACE_CHECKED_SOURCES:
+                continue
+            match = targets.location(job.location)
+            if not match.ok:
+                reason = match.reason
+            elif _page_tried(job):
+                reason = place_reason(targets, job) or ""
+            else:
+                continue
+            if not reason or was_restored(session, job):
+                continue
+            moved.append((job.id, reason))
+            if not dry_run:
+                guess = guess_type(job.role, list((job.listing or {}).get("details") or []), None)
+                _record_place(session, job, settings, reason, guess.job_type)
+    return moved
 
 
 # ---------- corrections ----------
@@ -182,6 +245,8 @@ def corrections(session: Session) -> list[Correction]:
     found: list[Correction] = []
     for job in jobs:
         fit = job.fit or {}
+        if fit.get("rule") == PLACE_RULE:  # a place rule, nothing Claude should learn from
+            continue
         if fit.get("verdict") == "out" and was_restored(session, job):
             kept = True
         elif fit.get("verdict") == "in" and was_dropped(session, job):
@@ -219,7 +284,8 @@ def _batches(items: Sequence[FitJob]) -> Iterable[Sequence[FitJob]]:
 def run_filter(deps: FilterDeps, job_ids: Iterable[int] | None = None) -> FilterSummary:
     """Filter the given jobs (or every pending one). Never raises for Claude errors."""
     summary = FilterSummary()
-    settings = deps.targets().rules.filter
+    targets = deps.targets()
+    settings = targets.rules.filter
     to_score: list[FitJob] = []
     with deps.session_factory() as session:
         ids = list(job_ids) if job_ids is not None else pending_ids(session)
@@ -229,6 +295,11 @@ def run_filter(deps: FilterDeps, job_ids: Iterable[int] | None = None) -> Filter
                 continue
             details = list((job.listing or {}).get("details") or [])
             guess = guess_type(job.role, details, job.jd_text)
+            outside = place_reason(targets, job)
+            if outside:
+                _record_place(session, job, settings, outside, guess.job_type)
+                summary.filtered.append(job_id)
+                continue
             reason = rule_reason(settings, guess)
             if reason:
                 _record(
