@@ -30,12 +30,13 @@ import {
 } from '../lib/board'
 import {
   BOARD_COLUMNS,
-  CLOSED_LANE,
+  ERROR_LANE,
   FILTERED_LANE,
   groupJobs,
   isFilteredOut,
   jobCompany,
   jobTitle,
+  SKIPPED_LANE,
 } from '../lib/status'
 import { api } from '../lib/api'
 import { checkNowMessage } from '../lib/checks'
@@ -265,14 +266,15 @@ function CheckNowButton() {
   )
 }
 
-const SHOW_FILTERED_KEY = 'jobpilot.showFilteredOut'
+const SHOW_SKIPPED_KEY = 'jobpilot.showSkipped'
 
-/** Whether the Filtered out lane is shown; hidden unless you turned it on (remembered). */
-function useShowFiltered(): [boolean, (show: boolean) => void] {
-  const [show, setShow] = useState(() => window.localStorage.getItem(SHOW_FILTERED_KEY) === '1')
+/** Whether skipped jobs (yours and the filter's) are shown; hidden unless you turned them
+ *  on (remembered). They stay in the database, so the same posting is never added again. */
+function useShowSkipped(): [boolean, (show: boolean) => void] {
+  const [show, setShow] = useState(() => window.localStorage.getItem(SHOW_SKIPPED_KEY) === '1')
   const update = (next: boolean) => {
     setShow(next)
-    window.localStorage.setItem(SHOW_FILTERED_KEY, next ? '1' : '0')
+    window.localStorage.setItem(SHOW_SKIPPED_KEY, next ? '1' : '0')
   }
   return [show, update]
 }
@@ -281,9 +283,10 @@ export function BoardPage() {
   const { openCommandBar } = useOutletContext<ShellContext>()
   const jobs = useJobs()
   const [filter, setFilter] = useState<BoardFilter>(EMPTY_FILTER)
-  const [showFiltered, setShowFiltered] = useShowFiltered()
+  const [showSkipped, setShowSkipped] = useShowSkipped()
   const all = useMemo(() => jobs.data ?? [], [jobs.data])
-  const filteredOut = useMemo(() => all.filter(isFilteredOut).length, [all])
+  const skipped = useMemo(() => all.filter((j) => j.status === 'skipped'), [all])
+  const filteredOut = skipped.filter(isFilteredOut).length
   const visible = useMemo(() => all.filter((job) => matchesFilter(job, filter)), [all, filter])
   const groups = groupJobs(visible)
   const waiting = useMemo(() => yourTurn(all), [all])
@@ -314,21 +317,23 @@ export function BoardPage() {
           </h1>
           {jobs.data && (
             <p className="mt-1 text-sm text-ink-400">
-              {all.length - filteredOut} jobs in total
+              {all.length - skipped.length} {all.length - skipped.length === 1 ? 'job' : 'jobs'} in
+              total
               {waiting.length > 0 && (
                 <span className="text-cue-300"> · {waiting.length} waiting on you</span>
               )}
-              {filteredOut > 0 && (
+              {skipped.length > 0 && (
                 <>
                   {' · '}
                   <button
                     type="button"
-                    aria-pressed={showFiltered}
-                    onClick={() => setShowFiltered(!showFiltered)}
+                    aria-pressed={showSkipped}
+                    onClick={() => setShowSkipped(!showSkipped)}
                     className="rounded text-ink-500 underline-offset-2 hover:text-ink-200 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
-                    title="Jobs the filter skipped, each with its reason. Restore any of them."
+                    title="Jobs you or the filter skipped. They stay hidden; restore any of them."
                   >
-                    {showFiltered ? 'Hide' : 'Show'} {filteredOut} filtered out
+                    {showSkipped ? 'Hide' : 'Show'} {skipped.length} skipped
+                    {filteredOut > 0 && ` (${filteredOut} by the filter)`}
                   </button>
                 </>
               )}
@@ -414,7 +419,8 @@ export function BoardPage() {
           })}
         </div>
 
-        {showFiltered && (
+        <Lane id={ERROR_LANE.id} title={ERROR_LANE.title} jobs={groups[ERROR_LANE.id]} />
+        {showSkipped && (
           <Lane
             id={FILTERED_LANE.id}
             title={FILTERED_LANE.title}
@@ -433,7 +439,14 @@ export function BoardPage() {
             }
           />
         )}
-        <Lane id={CLOSED_LANE.id} title={CLOSED_LANE.title} jobs={groups[CLOSED_LANE.id]} />
+        {showSkipped && (
+          <Lane
+            id={SKIPPED_LANE.id}
+            title={SKIPPED_LANE.title}
+            jobs={groups[SKIPPED_LANE.id]}
+            defaultOpen
+          />
+        )}
       </LayoutGroup>
     </div>
   )

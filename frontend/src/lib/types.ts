@@ -245,6 +245,7 @@ export interface WatchlistCompany {
   last_status: CheckStatus | null
   last_error: string | null
   last_found: number | null
+  last_matched?: number | null
   last_new_job_ids: number[]
   created_at: string
 }

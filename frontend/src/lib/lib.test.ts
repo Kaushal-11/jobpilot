@@ -52,7 +52,7 @@ describe('board grouping and actions', () => {
       makeJob({ id: 4, status: 'contacts' }),
     ])
     expect(groups.intake.map((j) => j.id)).toEqual([2, 1])
-    expect(groups.closed.map((j) => j.id)).toEqual([3])
+    expect(groups.error.map((j) => j.id)).toEqual([3])
     expect(groups.tailoring.map((j) => j.id)).toEqual([4])
     expect(groups.done).toEqual([])
   })
@@ -234,7 +234,7 @@ describe('filter decisions', () => {
     const restored = makeJob({ id: 23, status: 'new', fit: fit('out', 20) })
     const groups = groupJobs([filtered, byHand, restored])
     expect(groups.filtered.map((j) => j.id)).toEqual([21])
-    expect(groups.closed.map((j) => j.id)).toEqual([22])
+    expect(groups.skipped.map((j) => j.id)).toEqual([22])
     expect(groups.new.map((j) => j.id)).toEqual([23])
     expect(isFilteredOut(restored)).toBe(false)
   })

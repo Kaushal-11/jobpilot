@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { baseApi, renderRoute } from '../test/harness'
+import { baseApi, makeJob, renderRoute } from '../test/harness'
 import type { WatchlistCompany } from '../lib/types'
 
 function company(patch: Partial<WatchlistCompany>): WatchlistCompany {
@@ -60,6 +60,39 @@ function setup() {
 }
 
 describe('WatchlistPage', () => {
+  it('shows how many postings match and lists all jobs of a company', async () => {
+    const ids = [41, 42, 43, 44, 45, 46, 47]
+    const api = baseApi(
+      ids.map((id) =>
+        makeJob({
+          id,
+          role: `Werkstudent KI ${id}`,
+          company: 'Lumora Audio',
+          status: id === 47 ? 'skipped' : 'new',
+        }),
+      ),
+    )
+    api.on('GET', '/watchlist', [company({ id: 1, last_matched: 3, last_new_job_ids: ids })])
+    api.on('GET', '/watchlist/run', { started: false, running: false })
+    renderRoute('/watchlist')
+    const lumora = (await screen.findByText('Lumora Audio')).closest('li')!
+    expect(within(lumora).getByText(/3 match your rules/)).toBeInTheDocument()
+    expect(within(lumora).getByRole('link', { name: '#45' })).toBeInTheDocument()
+    expect(within(lumora).queryByRole('link', { name: '#46' })).not.toBeInTheDocument()
+    expect(within(lumora).getByText('+2 more')).toBeInTheDocument()
+
+    fireEvent.click(
+      await within(lumora).findByRole('button', { name: /All jobs from Lumora Audio \(7\)/ }),
+    )
+    const dialog = await screen.findByRole('dialog', { name: 'Jobs at Lumora Audio' })
+    expect(within(dialog).getAllByRole('row')).toHaveLength(8) // header + 7 jobs
+    expect(within(dialog).getByRole('link', { name: 'Werkstudent KI 46' })).toHaveAttribute(
+      'href',
+      '/jobs/46',
+    )
+    expect(within(dialog).getByText('Skipped')).toBeInTheDocument()
+  })
+
   it('asks in its own dialog before removing a company', async () => {
     const api = setup()
     api.on('DELETE', '/watchlist/2', undefined)

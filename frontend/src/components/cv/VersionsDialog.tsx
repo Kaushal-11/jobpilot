@@ -8,6 +8,7 @@ import { CV_SOURCE_LABEL } from '../../lib/cvEditor'
 import type { CvState } from '../../lib/types'
 import { cn, timeAgo } from '../../lib/utils'
 import { Button } from '../ui/button'
+import { ConfirmDialog } from '../ui/confirm'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../ui/dialog'
 import { Badge, EmptyState, ErrorState, Skeleton } from '../ui/misc'
 import { DiffText } from './DiffText'
@@ -31,6 +32,7 @@ export function VersionsDialog({
 }) {
   const [selected, setSelected] = useState(current)
   const [against, setAgainst] = useState<'previous' | 'master'>('previous')
+  const [confirming, setConfirming] = useState(false)
   const list = useQuery({
     queryKey: ['cv', jobId, 'versions', current],
     queryFn: () => api.cvVersions(jobId),
@@ -114,10 +116,7 @@ export function VersionsDialog({
               <Button
                 size="sm"
                 className="ml-auto"
-                onClick={() => {
-                  if (dirty && !window.confirm('Restoring drops your unsaved edits. Go on?')) return
-                  restore.mutate()
-                }}
+                onClick={() => (dirty ? setConfirming(true) : restore.mutate())}
                 disabled={selected === current}
                 loading={restore.isPending}
               >
@@ -147,6 +146,19 @@ export function VersionsDialog({
             </div>
           </div>
         </div>
+        <ConfirmDialog
+          open={confirming}
+          onOpenChange={setConfirming}
+          title={`Restore v${selected}?`}
+          description="Restoring drops your unsaved edits in the editor."
+          confirmLabel="Restore"
+          danger
+          loading={restore.isPending}
+          onConfirm={() => {
+            setConfirming(false)
+            restore.mutate()
+          }}
+        />
       </DialogContent>
     </Dialog>
   )

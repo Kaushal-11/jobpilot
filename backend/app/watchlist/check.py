@@ -201,6 +201,7 @@ def check_company(
     company.last_status = result.status
     company.last_error = result.error
     company.last_found = result.found if result.status == CheckStatus.OK else None
+    company.last_matched = result.matched if result.status == CheckStatus.OK else None
     company.last_new_job_ids = result.created
     session.add(company)
     session.commit()

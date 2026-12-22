@@ -228,6 +228,36 @@ describe('CvEditorPage', () => {
     expect(await screen.findByRole('button', { name: 'v3' })).toBeInTheDocument()
   })
 
+  it('asks in its own dialog before a restore drops unsaved edits', async () => {
+    const v2 = { ...state().version, number: 2, source: 'manual' as const, note: 'PyTorch first' }
+    const api = setup([], state({ version: v2 }))
+    api.on('GET', '/jobs/7/cv/versions', [v2, state().version])
+    api.on('GET', '/jobs/7/cv/versions/2/diff', [])
+    api.on('GET', '/jobs/7/cv/versions/1/diff', [])
+    api.on('POST', '/jobs/7/cv/versions/1/restore', state({ version: { ...v2, number: 3 } }))
+
+    const bullet = await screen.findByRole('textbox', { name: 'Research Intern bullet 1' })
+    fireEvent.change(bullet, { target: { value: 'Tuned Whisper-Small to 0.23 WER' } })
+    fireEvent.click(screen.getByRole('button', { name: 'v2' }))
+    const versions = await screen.findByRole('dialog')
+    fireEvent.click(await within(versions).findByRole('button', { name: /^v1/ }))
+    fireEvent.click(within(versions).getByRole('button', { name: /restore v1/i }))
+
+    const ask = await screen.findByRole('dialog', { name: 'Restore v1?' })
+    fireEvent.click(within(ask).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Restore v1?' })).not.toBeInTheDocument(),
+    )
+    expect(api.calls.some((c) => c.path.endsWith('/restore'))).toBe(false)
+
+    fireEvent.click(within(versions).getByRole('button', { name: /restore v1/i }))
+    const again = await screen.findByRole('dialog', { name: 'Restore v1?' })
+    fireEvent.click(within(again).getByRole('button', { name: 'Restore' }))
+    await waitFor(() =>
+      expect(api.calls.some((c) => c.path === '/jobs/7/cv/versions/1/restore')).toBe(true),
+    )
+  })
+
   it('explains when the CV cannot be edited', async () => {
     const api = baseApi()
     api.on('GET', '/jobs/8', makeJob({ id: 8 }))

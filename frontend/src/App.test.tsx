@@ -40,12 +40,14 @@ describe('App shell', () => {
 })
 
 describe('Pipeline board', () => {
-  it('puts jobs in status columns, newest first, and closed jobs in a lane', async () => {
+  it('puts jobs in status columns, newest first, and hides skipped jobs', async () => {
+    window.localStorage.removeItem('jobpilot.showSkipped')
     baseApi([
       makeJob({ id: 1, role: 'Older new job', created_at: '2026-12-01T09:00:00Z' }),
       makeJob({ id: 2, role: 'Newer new job', created_at: '2026-12-10T09:00:00Z' }),
       makeJob({ id: 3, role: 'Review job', status: 'review', language: 'de' }),
       makeJob({ id: 4, role: 'Skipped job', status: 'skipped' }),
+      makeJob({ id: 5, role: 'Failed job', status: 'error' }),
     ])
     renderRoute('/')
     const newColumn = await screen.findByRole('region', { name: /^New/ })
@@ -57,9 +59,17 @@ describe('Pipeline board', () => {
     expect(within(review).getByText('Review job')).toBeInTheDocument()
     expect(within(review).getByText(/DE/)).toBeInTheDocument()
     expect(screen.getByText(/1 waiting on you/)).toBeInTheDocument()
+    expect(screen.getByText(/4 jobs in total/)).toBeInTheDocument() // the skipped one is hidden
+    expect(screen.getByRole('button', { name: /Errors \(1\)/ })).toBeInTheDocument()
     expect(screen.queryByText('Skipped job')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /Skipped & errors \(1\)/ }))
+    expect(screen.queryByRole('button', { name: /Skipped by you/ })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show 1 skipped' }))
+    expect(screen.getByRole('button', { name: /Skipped by you \(1\)/ })).toBeInTheDocument()
     expect(screen.getByText('Skipped job')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Hide 1 skipped' }))
+    expect(screen.queryByText('Skipped job')).not.toBeInTheDocument()
+    window.localStorage.removeItem('jobpilot.showSkipped')
   })
 
   it('moves a card live when the agent reports a new status', async () => {
@@ -151,26 +161,26 @@ describe('Pipeline board', () => {
       makeJob({ id: 8, role: 'Skipped by hand', status: 'skipped' }),
     ])
     api.on('POST', '/jobs/7/transition', makeJob({ id: 7, status: 'new' }))
-    window.localStorage.removeItem('jobpilot.showFilteredOut')
+    window.localStorage.removeItem('jobpilot.showSkipped')
     renderRoute('/')
     const newColumn = await screen.findByRole('region', { name: /^New/ })
     expect(await within(newColumn).findByText('Fit 86 · Agent work fits.')).toBeInTheDocument()
 
-    expect(screen.getByRole('button', { name: /Skipped & errors \(1\)/ })).toBeInTheDocument()
-    expect(screen.getByText(/2 jobs in total/)).toBeInTheDocument() // filtered jobs not counted
+    expect(screen.getByText(/1 job in total/)).toBeInTheDocument() // skipped jobs not counted
     expect(screen.queryByRole('button', { name: /Filtered out \(1\)/ })).not.toBeInTheDocument()
     expect(screen.queryByText('Fit 30 · Sales role, AI only in the name.')).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Show 1 filtered out' }))
-    expect(window.localStorage.getItem('jobpilot.showFilteredOut')).toBe('1')
+    fireEvent.click(screen.getByRole('button', { name: 'Show 2 skipped (1 by the filter)' }))
+    expect(window.localStorage.getItem('jobpilot.showSkipped')).toBe('1')
     expect(screen.getByRole('button', { name: /Filtered out \(1\)/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Skipped by you \(1\)/ })).toBeInTheDocument()
     expect(screen.getByText('Fit 30 · Sales role, AI only in the name.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /restore/i }))
     await waitFor(() => {
       const call = api.calls.find((c) => c.path === '/jobs/7/transition')
       expect(call?.body).toMatchObject({ to_status: 'new' })
     })
-    window.localStorage.removeItem('jobpilot.showFilteredOut')
+    window.localStorage.removeItem('jobpilot.showSkipped')
   })
 
   it('switches between the dark and light theme and remembers it', async () => {

@@ -19,6 +19,7 @@ import { FieldEditor } from '../components/cv/FieldEditor'
 import { RewritePanel } from '../components/cv/RewritePanel'
 import { VersionsDialog } from '../components/cv/VersionsDialog'
 import { Button } from '../components/ui/button'
+import { ConfirmDialog } from '../components/ui/confirm'
 import { Badge, EmptyState, ErrorState, Kbd, Panel, Skeleton } from '../components/ui/misc'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
 import { ApiError, api, fileUrl } from '../lib/api'
@@ -176,12 +177,8 @@ function Editor({ jobId, state, title }: { jobId: number; state: CvState; title:
     window.addEventListener('beforeunload', onUnload)
     return () => window.removeEventListener('beforeunload', onUnload)
   }, [dirty])
+  // Leaving the page inside the app asks first (the browser asks on reload or close).
   const blocker = useBlocker(dirty && !save.isPending)
-  useEffect(() => {
-    if (blocker.state !== 'blocked') return
-    if (window.confirm('You have unsaved CV edits. Leave without saving?')) blocker.proceed()
-    else blocker.reset()
-  }, [blocker])
 
   const edit = (key: string, text: string) => setDraft((d) => setField(d, key, text))
   const editBullets = (
@@ -477,6 +474,17 @@ function Editor({ jobId, state, title }: { jobId: number; state: CvState; title:
         current={state.version.number}
         dirty={dirty}
         onRestored={showState}
+      />
+      <ConfirmDialog
+        open={blocker.state === 'blocked'}
+        onOpenChange={(open) => {
+          if (!open && blocker.state === 'blocked') blocker.reset()
+        }}
+        title="Leave without saving?"
+        description="You have unsaved CV edits. They are lost if you leave now."
+        confirmLabel="Leave"
+        danger
+        onConfirm={() => blocker.proceed?.()}
       />
     </div>
   )

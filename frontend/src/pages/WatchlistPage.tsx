@@ -3,6 +3,7 @@ import { ExternalLink, Pencil, Plus, Radar, RefreshCw, Search, Trash2 } from 'lu
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { toast } from 'sonner'
+import { CompanyJobsDialog } from '../components/CompanyJobsDialog'
 import { JobAgencyPanel } from '../components/JobAgencyPanel'
 import { Button } from '../components/ui/button'
 import { ConfirmDialog } from '../components/ui/confirm'
@@ -15,11 +16,13 @@ import {
   PanelTitle,
   Skeleton,
 } from '../components/ui/misc'
-import { errorMessage, keys } from '../hooks/useJobs'
+import { errorMessage, keys, useJobs } from '../hooks/useJobs'
 import { api } from '../lib/api'
-import type { AtsKind, WatchlistCompany } from '../lib/types'
+import type { AtsKind, Job, WatchlistCompany } from '../lib/types'
 import { guessAts } from '../lib/watchlist'
 import { timeAgo } from '../lib/utils'
+
+const SHOWN_IDS = 5 // new-match links on a card; the rest are in the company's job list
 
 const ATS: { value: AtsKind; label: string }[] = [
   { value: 'html', label: 'Careers page' },
@@ -47,6 +50,26 @@ export function WatchlistPage() {
   })
   const running = run.data?.running ?? false
   const refresh = () => client.invalidateQueries({ queryKey: keys.watchlist })
+
+  // Every job per company (by name, plus the card's new matches), for "All jobs from ...".
+  const allJobs = useJobs()
+  const byCompany = useMemo(() => {
+    const map = new Map<string, Job[]>()
+    for (const job of allJobs.data ?? []) {
+      const name = job.company?.trim().toLowerCase()
+      if (!name) continue
+      map.set(name, [...(map.get(name) ?? []), job])
+    }
+    return map
+  }, [allJobs.data])
+  const jobsOf = (c: WatchlistCompany): Job[] => {
+    const own = byCompany.get(c.company.trim().toLowerCase()) ?? []
+    const ids = new Set(own.map((j) => j.id))
+    const extra = (allJobs.data ?? []).filter(
+      (j) => c.last_new_job_ids.includes(j.id) && !ids.has(j.id),
+    )
+    return [...own, ...extra]
+  }
 
   useEffect(() => {
     if (!running) return
@@ -265,7 +288,13 @@ export function WatchlistPage() {
       {shown.length > 0 && (
         <ul className="divide-y divide-ink-800 rounded-xl border border-ink-800 bg-ink-900/50">
           {shown.map((c) => (
-            <CompanyRow key={c.id} company={c} running={running} onChange={refresh} />
+            <CompanyRow
+              key={c.id}
+              company={c}
+              jobs={jobsOf(c)}
+              running={running}
+              onChange={refresh}
+            />
           ))}
         </ul>
       )}
@@ -290,20 +319,29 @@ function LastCheck({ company: c }: { company: WatchlistCompany }) {
   return (
     <span className="text-xs text-ink-500">
       {when} · {c.last_found ?? 0} postings
+      {c.last_matched != null && (
+        <span className={c.last_matched > 0 ? 'text-ink-300' : undefined}>
+          {' '}
+          · {c.last_matched} match your rules
+        </span>
+      )}
     </span>
   )
 }
 
 function CompanyRow({
   company: c,
+  jobs,
   running,
   onChange,
 }: {
   company: WatchlistCompany
+  jobs: Job[]
   running: boolean
   onChange: () => Promise<unknown>
 }) {
   const [editing, setEditing] = useState(false)
+  const [listing, setListing] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [link, setLink] = useState(c.careers_url ?? '')
   const done = () => void onChange()
@@ -463,18 +501,36 @@ function CompanyRow({
       {c.last_status === 'manual' && c.last_error && (
         <p className="mt-1 text-xs text-cue-200/80">{c.last_error}</p>
       )}
-      {c.last_new_job_ids.length > 0 && (
+      {(c.last_new_job_ids.length > 0 || jobs.length > 0) && (
         <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-300">
-          <span className="text-accent">
-            {c.last_new_job_ids.length} new {c.last_new_job_ids.length === 1 ? 'match' : 'matches'}:
-          </span>
-          {c.last_new_job_ids.map((id) => (
-            <Link key={id} to={`/jobs/${id}`} className="underline hover:text-accent">
-              #{id}
-            </Link>
-          ))}
+          {c.last_new_job_ids.length > 0 && (
+            <>
+              <span className="text-accent">
+                {c.last_new_job_ids.length} new{' '}
+                {c.last_new_job_ids.length === 1 ? 'match' : 'matches'}:
+              </span>
+              {c.last_new_job_ids.slice(0, SHOWN_IDS).map((id) => (
+                <Link key={id} to={`/jobs/${id}`} className="underline hover:text-accent">
+                  #{id}
+                </Link>
+              ))}
+              {c.last_new_job_ids.length > SHOWN_IDS && (
+                <span className="text-ink-500">+{c.last_new_job_ids.length - SHOWN_IDS} more</span>
+              )}
+            </>
+          )}
+          {jobs.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setListing(true)}
+              className="rounded text-ink-400 underline-offset-2 hover:text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              {c.last_new_job_ids.length > 0 ? '· ' : ''}All jobs from {c.company} ({jobs.length})
+            </button>
+          )}
         </p>
       )}
+      <CompanyJobsDialog company={c.company} jobs={jobs} open={listing} onOpenChange={setListing} />
     </li>
   )
 }

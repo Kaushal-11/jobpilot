@@ -483,6 +483,7 @@ def test_check_adds_matching_jobs_with_details(
     assert company is not None
     session.refresh(company)
     assert company.last_status == CheckStatus.OK and company.last_found == 4
+    assert company.last_matched == 2
     assert company.last_new_job_ids == [j.id for j in jobs]
     assert summary.created == 2
     subject, text = fakes.notes[0]

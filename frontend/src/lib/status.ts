@@ -42,11 +42,21 @@ export const BOARD_COLUMNS: BoardColumn[] = [
   { id: 'done', title: 'Done', statuses: ['done'] },
 ]
 
-export const CLOSED_LANE: BoardColumn = {
-  id: 'closed',
-  title: 'Skipped & errors',
-  statuses: ['skipped', 'error'],
+/** Jobs that failed; always on the board, they need a look. */
+export const ERROR_LANE: BoardColumn = {
+  id: 'error',
+  title: 'Errors',
+  statuses: ['error'],
 }
+
+/** Jobs you skipped. Like filtered-out jobs, they are hidden until you show them. */
+export const SKIPPED_LANE: BoardColumn = {
+  id: 'skipped',
+  title: 'Skipped by you',
+  statuses: ['skipped'],
+}
+
+const LANES = [ERROR_LANE, SKIPPED_LANE]
 
 /** Jobs the filter skipped. They get their own lane, apart from the ones you skipped. */
 export const FILTERED_LANE: BoardColumn = {
@@ -62,13 +72,13 @@ export function isFilteredOut(job: Job): boolean {
 /** Jobs grouped by column id, newest first in each column. */
 export function groupJobs(jobs: Job[]): Record<string, Job[]> {
   const groups: Record<string, Job[]> = { [FILTERED_LANE.id]: [] }
-  for (const column of [...BOARD_COLUMNS, CLOSED_LANE]) groups[column.id] = []
+  for (const column of [...BOARD_COLUMNS, ...LANES]) groups[column.id] = []
   const columnOf = new Map<JobStatus, string>()
-  for (const column of [...BOARD_COLUMNS, CLOSED_LANE]) {
+  for (const column of [...BOARD_COLUMNS, ...LANES]) {
     for (const status of column.statuses) columnOf.set(status, column.id)
   }
   for (const job of jobs) {
-    const id = isFilteredOut(job) ? FILTERED_LANE.id : (columnOf.get(job.status) ?? 'closed')
+    const id = isFilteredOut(job) ? FILTERED_LANE.id : (columnOf.get(job.status) ?? ERROR_LANE.id)
     groups[id].push(job)
   }
   for (const list of Object.values(groups)) {

@@ -49,6 +49,8 @@ class WatchlistCompany(WatchlistBase, table=True):
     last_status: CheckStatus | None = None
     last_error: str | None = Field(default=None, max_length=1000)
     last_found: int | None = None  # postings on the page at the last check
+    # of those, the postings that pass the title and place rules (new or already known)
+    last_matched: int | None = None
     last_new_job_ids: list[int] = Field(default_factory=list, sa_column=Column(JSON))
     created_at: datetime = Field(default_factory=utcnow, sa_type=UTCDateTime)
 
@@ -72,6 +74,7 @@ class WatchlistRead(WatchlistBase):
     last_status: CheckStatus | None
     last_error: str | None
     last_found: int | None
+    last_matched: int | None = None
     last_new_job_ids: list[int] = []
     created_at: datetime
 
