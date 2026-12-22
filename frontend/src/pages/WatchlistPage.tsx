@@ -5,6 +5,7 @@ import { Link, useLocation } from 'react-router'
 import { toast } from 'sonner'
 import { JobAgencyPanel } from '../components/JobAgencyPanel'
 import { Button } from '../components/ui/button'
+import { ConfirmDialog } from '../components/ui/confirm'
 import {
   Badge,
   EmptyState,
@@ -303,6 +304,7 @@ function CompanyRow({
   onChange: () => Promise<unknown>
 }) {
   const [editing, setEditing] = useState(false)
+  const [confirming, setConfirming] = useState(false)
   const [link, setLink] = useState(c.careers_url ?? '')
   const done = () => void onChange()
 
@@ -341,7 +343,11 @@ function CompanyRow({
   })
   const remove = useMutation({
     mutationFn: () => api.removeCompany(c.id),
-    onSuccess: done,
+    onSuccess: () => {
+      setConfirming(false)
+      toast.success(`Removed ${c.company} from the watchlist.`)
+      done()
+    },
     onError: (e) => toast.error(errorMessage(e)),
   })
 
@@ -414,13 +420,21 @@ function CompanyRow({
           size="icon"
           variant="ghost"
           aria-label={`Remove ${c.company}`}
-          onClick={() => {
-            if (window.confirm(`Remove ${c.company} from the watchlist?`)) remove.mutate()
-          }}
+          onClick={() => setConfirming(true)}
         >
           <Trash2 aria-hidden />
         </Button>
       </div>
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={`Remove ${c.company}?`}
+        description="It leaves the watchlist and data/watchlist.yaml, so it is not checked again. Jobs already found for it stay on the board."
+        confirmLabel="Remove"
+        danger
+        loading={remove.isPending}
+        onConfirm={() => remove.mutate()}
+      />
 
       {editing && (
         <form

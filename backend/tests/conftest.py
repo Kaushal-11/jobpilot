@@ -23,7 +23,7 @@ import app.tools.browser as browser_mod
 from app.api.checks import alert_trigger
 from app.api.deps import link_resolver, n8n_secret, page_prefetcher, target_rules
 from app.api.sources import ba_deps
-from app.api.watchlist import daily_path
+from app.api.watchlist import daily_path, watchlist_yaml
 from app.db import get_session, get_session_factory, make_engine
 from app.main import create_app
 from app.models import Job, JobCreate
@@ -79,6 +79,8 @@ def override_all(app: FastAPI, engine: Engine) -> None:
     # The once-a-day marker lives in a fresh temp folder, never in data/.
     marker = Path(tempfile.mkdtemp(prefix="jobpilot-daily-")) / "daily_runs.json"
     app.dependency_overrides[daily_path] = lambda: marker
+    # Removing a company never edits the user's data/watchlist.yaml.
+    app.dependency_overrides[watchlist_yaml] = lambda: marker.parent / "watchlist.yaml"
     # "Check now" never calls the real n8n.
     app.dependency_overrides[alert_trigger] = lambda: lambda: "n8n is off in tests."
     # Job pages are never read in the background during tests.

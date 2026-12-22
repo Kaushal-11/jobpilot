@@ -93,11 +93,21 @@ def update_company(company_id: int, data: WatchlistUpdate, session: SessionDep) 
     return WatchlistRead.model_validate(company)
 
 
+def watchlist_yaml() -> Path:
+    """The watchlist file companies are added from (tests use a temp file)."""
+    return agent.WATCHLIST_YAML
+
+
 @router.delete("/{company_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_company(company_id: int, session: SessionDep) -> Response:
+def delete_company(
+    company_id: int, session: SessionDep, yaml_path: Annotated[Path, Depends(watchlist_yaml)]
+) -> Response:
+    """Remove the company from the database and from data/watchlist.yaml (otherwise the
+    next check would add it again). Jobs already found for it stay on the board."""
     company = _get_or_404(session, company_id)
     session.delete(company)
     session.commit()
+    agent.remove_from_yaml(company.company, yaml_path)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

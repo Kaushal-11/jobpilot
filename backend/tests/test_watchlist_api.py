@@ -1,7 +1,12 @@
+from pathlib import Path
+
+import yaml
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
+from app.api.watchlist import watchlist_yaml
 from app.models import Job, JobStatus, WatchlistCompany
+from app.watchlist.check import remove_from_yaml, sync_yaml
 
 ENTRY = {
     "company": "DeepL",
@@ -65,3 +70,42 @@ def test_cards_hide_matches_that_left_the_board(client: TestClient, session: Ses
     session.commit()
     [card] = client.get("/api/watchlist").json()
     assert card["last_new_job_ids"] == [kept.id]
+
+
+YAML = """# my companies
+companies:
+  - company: "BMW Group"
+    locations: "Munich, Ulm"
+
+  - company: "Allianz"
+    careers_url: https://careers.allianz.com
+    locations: "Munich"
+  # students
+  - company: SAP
+"""
+
+
+def test_remove_from_yaml_keeps_the_rest(tmp_path: Path) -> None:
+    path = tmp_path / "watchlist.yaml"
+    path.write_text(YAML, encoding="utf-8")
+    assert remove_from_yaml("allianz", path)
+    text = path.read_text(encoding="utf-8")
+    assert "Allianz" not in text and "careers.allianz" not in text
+    assert text.startswith("# my companies") and "# students" in text
+    names = [e["company"] for e in yaml.safe_load(text)["companies"]]
+    assert names == ["BMW Group", "SAP"]
+    assert remove_from_yaml("SAP", path) and not remove_from_yaml("Nobody", path)
+    assert [e["company"] for e in yaml.safe_load(path.read_text("utf-8"))["companies"]] == [
+        "BMW Group"
+    ]
+
+
+def test_deleted_company_is_not_added_again(client: TestClient, session: Session) -> None:
+    path = client.app.dependency_overrides[watchlist_yaml]()  # type: ignore[attr-defined]
+    path.write_text(YAML, encoding="utf-8")
+    sync_yaml(session, path)
+    rows = {e["company"]: e["id"] for e in client.get("/api/watchlist").json()}
+    assert client.delete(f"/api/watchlist/{rows['Allianz']}").status_code == 204
+    assert sync_yaml(session, path) == 0
+    names = [e["company"] for e in client.get("/api/watchlist").json()]
+    assert names == ["BMW Group", "SAP"]

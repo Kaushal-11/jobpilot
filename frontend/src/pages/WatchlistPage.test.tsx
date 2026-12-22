@@ -60,6 +60,25 @@ function setup() {
 }
 
 describe('WatchlistPage', () => {
+  it('asks in its own dialog before removing a company', async () => {
+    const api = setup()
+    api.on('DELETE', '/watchlist/2', undefined)
+    const vexa = (await screen.findByText('Vexa Robotics')).closest('li')!
+    fireEvent.click(within(vexa).getByRole('button', { name: 'Remove Vexa Robotics' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Remove Vexa Robotics?' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(api.calls.some((c) => c.method === 'DELETE')).toBe(false)
+
+    fireEvent.click(within(vexa).getByRole('button', { name: 'Remove Vexa Robotics' }))
+    const again = await screen.findByRole('dialog', { name: 'Remove Vexa Robotics?' })
+    fireEvent.click(within(again).getByRole('button', { name: 'Remove' }))
+    await waitFor(() =>
+      expect(api.calls.some((c) => c.method === 'DELETE' && c.path === '/watchlist/2')).toBe(true),
+    )
+  })
+
   it('shows the last check, new matches, problems and missing links', async () => {
     setup()
     const lumora = (await screen.findByText('Lumora Audio')).closest('li')!

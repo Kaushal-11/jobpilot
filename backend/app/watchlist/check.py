@@ -359,6 +359,44 @@ def sync_yaml(session: Session, path: Path = WATCHLIST_YAML) -> int:
     return added
 
 
+def _entry_name(line: str) -> str | None:
+    """The company of a `- company: ...` list line, or None for any other line."""
+    text = line.strip()
+    if not text.startswith("- "):
+        return None
+    try:
+        item = yaml.safe_load(text[2:])
+    except yaml.YAMLError:
+        return None
+    name = item.get("company") if isinstance(item, dict) else None
+    return str(name) if name else None
+
+
+def remove_from_yaml(company: str, path: Path = WATCHLIST_YAML) -> bool:
+    """Drop the company's entry from the YAML file, so the next sync does not add it again.
+    Works on the lines, so comments and the order of the other entries stay as they are."""
+    if not path.is_file():
+        return False
+    lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+    target = company.casefold()
+    for start, line in enumerate(lines):
+        name = _entry_name(line)
+        if name is None or name.casefold() != target:
+            continue
+        indent = len(line) - len(line.lstrip())
+        end = start + 1
+        while end < len(lines):  # the entry's own lines are indented deeper than its dash
+            nxt = lines[end]
+            if nxt.strip() and len(nxt) - len(nxt.lstrip()) <= indent:
+                break
+            end += 1
+        while end > start + 1 and not lines[end - 1].strip():
+            end -= 1  # keep blank lines that separate the following entries
+        path.write_text("".join(lines[:start] + lines[end:]), encoding="utf-8")
+        return True
+    return False
+
+
 # ---------- background runs ----------
 
 _run_lock = threading.Lock()

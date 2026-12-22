@@ -131,7 +131,7 @@ describe('Pipeline board', () => {
     )
   })
 
-  it('shows the fit on new cards and filtered jobs in their own lane with Restore', async () => {
+  it('hides filtered jobs until you show them, then lists them with Restore', async () => {
     const fit = (verdict: 'in' | 'out', score: number, reason: string) => ({
       verdict,
       by: 'claude' as const,
@@ -151,18 +151,26 @@ describe('Pipeline board', () => {
       makeJob({ id: 8, role: 'Skipped by hand', status: 'skipped' }),
     ])
     api.on('POST', '/jobs/7/transition', makeJob({ id: 7, status: 'new' }))
+    window.localStorage.removeItem('jobpilot.showFilteredOut')
     renderRoute('/')
     const newColumn = await screen.findByRole('region', { name: /^New/ })
     expect(await within(newColumn).findByText('Fit 86 · Agent work fits.')).toBeInTheDocument()
 
     expect(screen.getByRole('button', { name: /Skipped & errors \(1\)/ })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /Filtered out \(1\)/ }))
+    expect(screen.getByText(/2 jobs in total/)).toBeInTheDocument() // filtered jobs not counted
+    expect(screen.queryByRole('button', { name: /Filtered out \(1\)/ })).not.toBeInTheDocument()
+    expect(screen.queryByText('Fit 30 · Sales role, AI only in the name.')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show 1 filtered out' }))
+    expect(window.localStorage.getItem('jobpilot.showFilteredOut')).toBe('1')
+    expect(screen.getByRole('button', { name: /Filtered out \(1\)/ })).toBeInTheDocument()
     expect(screen.getByText('Fit 30 · Sales role, AI only in the name.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /restore/i }))
     await waitFor(() => {
       const call = api.calls.find((c) => c.path === '/jobs/7/transition')
       expect(call?.body).toMatchObject({ to_status: 'new' })
     })
+    window.localStorage.removeItem('jobpilot.showFilteredOut')
   })
 
   it('switches between the dark and light theme and remembers it', async () => {

@@ -33,6 +33,7 @@ import {
   CLOSED_LANE,
   FILTERED_LANE,
   groupJobs,
+  isFilteredOut,
   jobCompany,
   jobTitle,
 } from '../lib/status'
@@ -195,13 +196,15 @@ function Lane({
   title,
   jobs,
   hint,
+  defaultOpen = false,
 }: {
   id: string
   title: string
   jobs: Job[]
   hint?: ReactNode
+  defaultOpen?: boolean
 }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(defaultOpen)
   if (jobs.length === 0) return null
   return (
     <section className="mt-4" aria-labelledby={`col-${id}`}>
@@ -262,11 +265,25 @@ function CheckNowButton() {
   )
 }
 
+const SHOW_FILTERED_KEY = 'jobpilot.showFilteredOut'
+
+/** Whether the Filtered out lane is shown; hidden unless you turned it on (remembered). */
+function useShowFiltered(): [boolean, (show: boolean) => void] {
+  const [show, setShow] = useState(() => window.localStorage.getItem(SHOW_FILTERED_KEY) === '1')
+  const update = (next: boolean) => {
+    setShow(next)
+    window.localStorage.setItem(SHOW_FILTERED_KEY, next ? '1' : '0')
+  }
+  return [show, update]
+}
+
 export function BoardPage() {
   const { openCommandBar } = useOutletContext<ShellContext>()
   const jobs = useJobs()
   const [filter, setFilter] = useState<BoardFilter>(EMPTY_FILTER)
+  const [showFiltered, setShowFiltered] = useShowFiltered()
   const all = useMemo(() => jobs.data ?? [], [jobs.data])
+  const filteredOut = useMemo(() => all.filter(isFilteredOut).length, [all])
   const visible = useMemo(() => all.filter((job) => matchesFilter(job, filter)), [all, filter])
   const groups = groupJobs(visible)
   const waiting = useMemo(() => yourTurn(all), [all])
@@ -297,9 +314,23 @@ export function BoardPage() {
           </h1>
           {jobs.data && (
             <p className="mt-1 text-sm text-ink-400">
-              {all.length} jobs in total
+              {all.length - filteredOut} jobs in total
               {waiting.length > 0 && (
                 <span className="text-cue-300"> · {waiting.length} waiting on you</span>
+              )}
+              {filteredOut > 0 && (
+                <>
+                  {' · '}
+                  <button
+                    type="button"
+                    aria-pressed={showFiltered}
+                    onClick={() => setShowFiltered(!showFiltered)}
+                    className="rounded text-ink-500 underline-offset-2 hover:text-ink-200 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+                    title="Jobs the filter skipped, each with its reason. Restore any of them."
+                  >
+                    {showFiltered ? 'Hide' : 'Show'} {filteredOut} filtered out
+                  </button>
+                </>
               )}
             </p>
           )}
@@ -383,22 +414,25 @@ export function BoardPage() {
           })}
         </div>
 
-        <Lane
-          id={FILTERED_LANE.id}
-          title={FILTERED_LANE.title}
-          jobs={groups[FILTERED_LANE.id]}
-          hint={
-            <>
-              Skipped by the filter, each with its reason. Restore puts a job back in New.{' '}
-              <Link
-                to="/filters"
-                className="inline-flex items-center gap-1 text-accent hover:underline"
-              >
-                <Filter className="size-3" aria-hidden /> Filter settings
-              </Link>
-            </>
-          }
-        />
+        {showFiltered && (
+          <Lane
+            id={FILTERED_LANE.id}
+            title={FILTERED_LANE.title}
+            defaultOpen
+            jobs={groups[FILTERED_LANE.id]}
+            hint={
+              <>
+                Skipped by the filter, each with its reason. Restore puts a job back in New.{' '}
+                <Link
+                  to="/filters"
+                  className="inline-flex items-center gap-1 text-accent hover:underline"
+                >
+                  <Filter className="size-3" aria-hidden /> Filter settings
+                </Link>
+              </>
+            }
+          />
+        )}
         <Lane id={CLOSED_LANE.id} title={CLOSED_LANE.title} jobs={groups[CLOSED_LANE.id]} />
       </LayoutGroup>
     </div>
