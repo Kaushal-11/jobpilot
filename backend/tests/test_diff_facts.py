@@ -61,7 +61,7 @@ def test_real_facts_file_is_valid() -> None:
         "cloudline",
     }
     assert {p.id for p in facts.projects} == {"interviewkit", "medibot"}
-    assert "0.23" in facts.all_metric_values()
+    assert "0.23" in (facts.experience[0].description or "")
     assert "PyTorch" in facts.all_tools()
 
 

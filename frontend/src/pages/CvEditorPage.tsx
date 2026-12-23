@@ -292,13 +292,13 @@ function Editor({ jobId, state, title }: { jobId: number; state: CvState; title:
 
           {draft.projects.map((p, i) => {
             const words = checks.projects.find((w) => w.index === i)
-            const slotOne = p.kind === 'JD-specific' || p.kind === 'placeholder'
-            const name = slotOne ? `Slot 1 · ${p.name}` : p.name
+            const slot = draft.projects.slice(0, i).filter((x) => !x.removed).length + 1
             if (p.removed) {
               return (
-                <Section key={`p${i}`} title={`Slot 1 removed`}>
+                <Section key={`p${i}`} title="Project removed">
                   <p className="text-sm text-ink-400">
-                    "{p.name}" is left out. Its space goes to experience and skills.
+                    "{p.name}" is left out. The projects below move up a slot, and the space goes to
+                    experience and skills.
                   </p>
                   <Button
                     size="sm"
@@ -318,7 +318,7 @@ function Editor({ jobId, state, title }: { jobId: number; state: CvState; title:
             return (
               <Section
                 key={`p${i}`}
-                title={name}
+                title={`Slot ${slot} · ${p.name}`}
                 aside={
                   <>
                     {p.kind === 'placeholder' && <Badge tone="danger">placeholder, not real</Badge>}
@@ -332,46 +332,34 @@ function Editor({ jobId, state, title }: { jobId: number; state: CvState; title:
                         {words.words} / {words.low}-{words.high} words
                       </Badge>
                     )}
-                    {slotOne && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setDraft((d) => {
-                            const next = structuredClone(d)
-                            next.projects[i].removed = true
-                            return next
-                          })
-                        }
-                        className={cn(
-                          'text-xs text-ink-500 hover:text-rose-300 focus-visible:outline-2 focus-visible:outline-accent',
-                          !words && 'ml-auto',
-                        )}
-                      >
-                        Remove slot 1
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDraft((d) => {
+                          const next = structuredClone(d)
+                          next.projects[i].removed = true
+                          return next
+                        })
+                      }
+                      className={cn(
+                        'text-xs text-ink-500 hover:text-rose-300 focus-visible:outline-2 focus-visible:outline-accent',
+                        !words && 'ml-auto',
+                      )}
+                    >
+                      Remove project
+                    </button>
                   </>
                 }
               >
-                {slotOne ? (
-                  field(`project.${i}.name`, 'Project name', p.name)
-                ) : (
-                  <Locked>The {p.kind} project keeps its name.</Locked>
-                )}
-                {field(`project.${i}.tech`, `${p.kind} tech line`, p.tech)}
+                {field(`project.${i}.name`, `Slot ${slot} project name`, p.name)}
+                {field(`project.${i}.tech`, `Slot ${slot} tech line`, p.tech)}
                 {p.bullets.map((b, j) =>
-                  field(
-                    `project.${i}.bullet.${j}`,
-                    `${p.kind === 'JD-specific' ? 'Slot 1' : p.kind} bullet ${j + 1}`,
-                    b,
-                    {
-                      onRemove:
-                        p.bullets.length > 1
-                          ? () =>
-                              editBullets('project', i, (list) => list.filter((_, k) => k !== j))
-                          : undefined,
-                    },
-                  ),
+                  field(`project.${i}.bullet.${j}`, `Slot ${slot} bullet ${j + 1}`, b, {
+                    onRemove:
+                      p.bullets.length > 1
+                        ? () => editBullets('project', i, (list) => list.filter((_, k) => k !== j))
+                        : undefined,
+                  }),
                 )}
                 <AddBullet onClick={() => editBullets('project', i, (list) => [...list, ''])} />
               </Section>

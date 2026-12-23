@@ -124,7 +124,10 @@ GAP_EN = {
             "note": None,
         },
     ],
-    "slot1": {"project_id": None, "reason": "The project bank is empty."},
+    "projects": [
+        {"project_id": "interviewkit", "reason": "Covers Python, FastAPI and speech analysis."},
+        {"project_id": "medibot", "reason": "Covers NLP and LLM work in production."},
+    ],
     "cvrole": "Machine Learning Engineer",
     "suggested_edits": [
         {
@@ -156,37 +159,44 @@ def _b(text: str, *refs: str) -> dict[str, object]:
 # facts.yaml and master CV (word limits, unique verbs, numbers, fact check).
 TAILORED_EN = {
     "cvrole": "Machine Learning Engineer",
-    "slot1": None,
-    "interviewkit": {
-        "tech": ["Python", "FastAPI", "Gemini 1.5 Flash", "MediaPipe Face Mesh", "Deepgram"],
-        "bullets": [
-            _b(
-                "Built 8 AI microservices for resume parsing, ATS scoring, question generation "
-                "and speech transcription with Gemini, Groq and Deepgram.",
-                "projects:interviewkit",
-            ),
-            _b(
-                "Detected 7 interview expression states from MediaPipe Face Mesh landmarks, "
-                "reaching 73% confidence and tone detection accuracy overall.",
-                "projects:interviewkit",
-            ),
-        ],
-    },
-    "medibot": {
-        "tech": ["Python", "Flask", "Gemini", "NLP", "Speech-to-Text"],
-        "bullets": [
-            _b(
-                "Launched a voice healthcare assistant in 5+ Indian languages using Gemini with "
-                "langdetect and googletrans translation, serving 100+ users in real time.",
-                "projects:medibot",
-            ),
-            _b(
-                "Paired NLP models with LLMs to interpret medical queries at 93% accuracy, "
-                "lifting user engagement by 80% through a Flask REST endpoint.",
-                "projects:medibot",
-            ),
-        ],
-    },
+    "projects": [
+        {
+            "project_id": "interviewkit",
+            "name": "InterviewKit AI-Based Interview System",
+            "tech": ["Python", "FastAPI", "Gemini 1.5 Flash", "MediaPipe Face Mesh", "Deepgram"],
+            "bullets": [
+                _b(
+                    "Built 8 AI microservices for resume parsing, ATS scoring, question "
+                    "generation and speech transcription with Gemini, Groq and Deepgram in "
+                    "Python, deployed as 6 Docker Compose services.",
+                    "projects:interviewkit",
+                ),
+                _b(
+                    "Detected 7 interview expression states from MediaPipe Face Mesh landmarks "
+                    "and transcribed answers to 16 kHz mono audio, reaching 73% confidence and "
+                    "tone detection accuracy across sessions.",
+                    "projects:interviewkit",
+                ),
+            ],
+        },
+        {
+            "project_id": "medibot",
+            "name": "MediBot Personalized Medical Chatbot",
+            "tech": ["Python", "Flask", "Gemini", "NLP", "Speech-to-Text"],
+            "bullets": [
+                _b(
+                    "Launched a voice healthcare assistant in 5+ Indian languages using Gemini "
+                    "with langdetect and googletrans translation, serving 100+ users in real time.",
+                    "projects:medibot",
+                ),
+                _b(
+                    "Paired NLP models with LLMs to interpret medical queries at 93% accuracy, "
+                    "lifting user engagement by 80% through a Flask REST endpoint.",
+                    "projects:medibot",
+                ),
+            ],
+        },
+    ],
     "experiences": [
         {
             "tech": ["PyTorch", "Whisper", "SciPy", "Automatic Speech Recognition"],

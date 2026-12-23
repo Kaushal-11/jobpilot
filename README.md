@@ -176,17 +176,16 @@ cd frontend; npm test; npm run typecheck; npm run lint; npm run build
 Everything personal lives in `cv/` and `data/`, which git ignores:
 
 ```
-cv/profile.yaml        your name, CV file names, locked projects and their word limits
+cv/profile.yaml        your name, CV file names, the project slots and their word limits
 cv/master/             your LaTeX CV: <name>_CV.tex (+ optional German one), cv-format.tex, photo.png
-cv/facts.yaml          every fact the agent may use: tools, metrics, claims per job and project
-cv/projects/*.md       optional real projects for slot 1, one Markdown file each
+cv/facts.yaml          every fact the agent may use: skills, jobs, projects, certifications, notes
 data/targets.yaml      what you look for: job types, title words, places, agency searches
 data/watchlist.yaml    companies to follow
 ```
 
 1. **CV.** Write your content file with the macros in `examples/cv/master/cv-format.tex` (`\cvrole`, `\project`, `\experience`, `\skill`, `\education`, ...). Layout stays in `cv-format.tex`; the agent only edits macro arguments, so the format never changes. Check it compiles to one page with `latexmk -pdf`.
-2. **Profile.** In `cv/profile.yaml` set your name and file names. `locked_projects` are the real projects that stay on every CV and get rewritten per job (with word limits); slot 1 is filled per job from `cv/projects/`. If your CV has a placeholder project for the slot-1 layout, list its name under `placeholder_markers` so its claims are never used.
-3. **Facts.** Rewrite `cv/facts.yaml` from your CV, or edit it on the **Knowledge** page: skills, tools, metrics, claims and free-text details per job and project, new projects with their description files, and notes for anything else (numbers and tools in details and notes count as facts). Each save is checked first and keeps the previous file in `cv/facts.backups/`. Only what is in this file (or in your answers to the agent's questions) can appear in a tailored CV, so be complete and exact. Set `confirmed: true` when you have checked every entry.
+2. **Profile.** In `cv/profile.yaml` set your name and file names. `project_slots` lists your CV's project positions with their word limits, best match first: for each job the agent picks your best-matching projects from the facts and fills the slots in order, removing the ones it cannot fill. `pinned_projects` can force a project onto every CV. If your CV has a placeholder project that only holds a slot's layout, list its name under `placeholder_markers` so its claims are never used.
+3. **Facts.** Rewrite `cv/facts.yaml` from your CV, or edit it on the **Knowledge** page: profile and education, skill categories (add your own), tools and a free-text description per job and project (points or whole paragraphs; every number and tool written there counts as a fact), certifications, hackathons, publications, and notes for anything else. **Organize with Claude** turns a pasted paragraph into one-fact points for you to review, and code refuses any number that was not in your text. An older `facts.yaml` with separate metrics and claims still loads; `python scripts/convert_facts.py` rewrites it in the new layout. Each save is checked first and keeps the previous file in `cv/facts.backups/`. Only what is in this file (or in your answers to the agent's questions) can appear in a tailored CV, so be complete and exact. Set `confirmed: true` when you have checked every entry.
 4. **Search.** Adjust `data/targets.yaml` on the Filters page, and the watchlist on the Watchlist page.
 
 ## Responsible use

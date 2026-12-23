@@ -11,7 +11,7 @@ const CONTENT: CvContent = {
   role: 'AI Engineer',
   projects: [
     {
-      kind: 'InterviewKit',
+      kind: 'project',
       name: 'InterviewKit AI-Based Interview System',
       tech: 'NLP, LLM',
       bullets: [
@@ -52,7 +52,7 @@ function state(patch: Partial<CvState> = {}): CvState {
     },
     checks: {
       fields: {},
-      projects: [{ index: 0, kind: 'InterviewKit', words: 16, low: 30, high: 40 }],
+      projects: [{ index: 0, kind: 'project', words: 16, low: 50, high: 60 }],
       problems: [],
       warnings: [],
       errors: 0,
@@ -98,9 +98,9 @@ describe('CvEditorPage', () => {
   it('edits a bullet with live checks and saves it', async () => {
     const api = setup()
     const bullet = await screen.findByRole('textbox', { name: 'Research Intern bullet 1' })
-    expect(screen.getByText(/The InterviewKit project keeps its name/)).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Slot 1 project name' })).toBeInTheDocument()
     expect(screen.getByText('English (Fluent), German (B1)')).toBeInTheDocument()
-    expect(screen.getByText('16 / 30-40 words')).toBeInTheDocument()
+    expect(screen.getByText('16 / 50-60 words')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /save & compile/i })).toBeDisabled()
 
     fireEvent.change(bullet, { target: { value: 'Tuned Whisper-Small' } })
@@ -133,14 +133,14 @@ describe('CvEditorPage', () => {
         },
       ],
     })
-    fireEvent.click(await screen.findByRole('button', { name: 'Rewrite InterviewKit bullet 2' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Rewrite Slot 1 bullet 2' }))
     fireEvent.click(screen.getByRole('button', { name: 'Shorter' }))
     await waitFor(() => {
       const call = api.calls.find((c) => c.path === '/jobs/7/cv/rewrite')
       expect(call?.body).toMatchObject({ field: 'project.0.bullet.1', instruction: 'Shorter' })
     })
     fireEvent.click(await screen.findByRole('button', { name: 'Use option 1' }))
-    expect(screen.getByRole('textbox', { name: 'InterviewKit bullet 2' })).toHaveValue(
+    expect(screen.getByRole('textbox', { name: 'Slot 1 bullet 2' })).toHaveValue(
       'Added speech analytics at 70% accuracy',
     )
     fireEvent.click(screen.getByRole('button', { name: /save & compile/i }))

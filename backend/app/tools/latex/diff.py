@@ -7,7 +7,7 @@ import difflib
 from dataclasses import dataclass, field
 from enum import StrEnum
 
-from app.tools.latex.rules import JD_SPECIFIC, PLACEHOLDER, project_kind
+from app.tools.latex.rules import PLACEHOLDER, project_kind
 from app.tools.latex.texdoc import Entry, TexDocument
 from app.tools.latex.text import latex_to_plain
 
@@ -89,18 +89,24 @@ def _entry_fields(
 def _match_projects(
     master: TexDocument, tailored: TexDocument
 ) -> list[tuple[Entry | None, Entry | None]]:
-    """Pair each locked project with itself; other projects by position."""
+    """Pair a project with the master's project of the same name; the rest by position.
+
+    The placeholder is never paired by name, so it lines up with whatever replaced it.
+    """
+
+    def name(entry: Entry) -> str:
+        return " ".join(latex_to_plain(entry.arg(0)).rstrip(",").casefold().split())
+
     pairs: list[tuple[Entry | None, Entry | None]] = []
-    old_by_kind = {project_kind(p): p for p in master.projects}
+    old_by_name = {name(p): p for p in master.projects if project_kind(p) != PLACEHOLDER}
+    new_names = {name(p) for p in tailored.projects}
     used: set[int] = set()
-    unmatched_old = [p for p in master.projects if project_kind(p) in (PLACEHOLDER, JD_SPECIFIC)]
+    matched = {id(p) for p in old_by_name.values() if name(p) in new_names}
+    unmatched_old = [p for p in master.projects if id(p) not in matched]
     for new in tailored.projects:
-        kind = project_kind(new)
-        old: Entry | None
-        if kind not in (PLACEHOLDER, JD_SPECIFIC) and kind in old_by_kind:
-            old = old_by_kind[kind]
-        else:
-            old = unmatched_old.pop(0) if unmatched_old else None
+        old = old_by_name.get(name(new))
+        if old is None:
+            old = next((p for p in unmatched_old if id(p) not in used), None)
         if old is not None:
             used.add(id(old))
         pairs.append((old, new))

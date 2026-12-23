@@ -57,7 +57,7 @@ FACTS_PATH = MASTER_DIR.parent / "facts.yaml"
 
 @pytest.fixture(scope="module")
 def context() -> CvContext:
-    return CvContext(facts=load_facts(FACTS_PATH), cv_text="", projects=())
+    return CvContext(facts=load_facts(FACTS_PATH), cv_text="")
 
 
 @pytest.fixture(scope="module")
@@ -115,26 +115,25 @@ def test_one_edited_bullet_changes_only_that_bullet() -> None:
     assert sum(1 for a, b in zip(before, after, strict=True) if a != b) == 1
 
 
-def test_locked_fields_cannot_change() -> None:
+def test_projects_can_change_and_languages_cannot() -> None:
     doc = compliant_cv()
     content = read_content(doc)
-    assert content.projects[0].kind == "InterviewKit"
+    assert content.projects[0].kind == "project"
     renamed = content.model_copy(deep=True)
     renamed.projects[0].name = "InterviewKit 2"
-    with pytest.raises(TexEditError, match="keeps its name"):
-        apply_content(doc, renamed)
+    assert apply_content(doc, renamed).projects[0].title == "InterviewKit 2"
+    assert get_field(content, "project.0.name") == "InterviewKit AI-Based Interview System"
     dropped = content.model_copy(deep=True)
     dropped.projects[0].removed = True
-    with pytest.raises(TexEditError, match="always on the CV"):
-        apply_content(doc, dropped)
+    assert [p.title for p in apply_content(doc, dropped).projects] == [
+        "MediBot Personalized Medical Chatbot"
+    ]
     languages = content.model_copy(deep=True)
     languages.skills[-1].items = "English, German (C2)"
     with pytest.raises(TexEditError, match="personal detail"):
         apply_content(doc, languages)
     with pytest.raises(KeyError):
         set_field(content, f"skill.{len(content.skills) - 1}", "x")
-    with pytest.raises(KeyError):
-        get_field(content, "project.0.name")  # InterviewKit's name is not editable
 
 
 def test_slot_one_can_be_removed() -> None:
@@ -176,20 +175,31 @@ def test_draft_checks_find_the_placeholder_and_count_words(ctx: CheckContext) ->
     doc = master_doc()
     report = check_draft(doc, read_content(doc), ctx)
     assert any("placeholder" in p for p in report.problems)
-    interviewkit = next(p for p in report.projects if p.kind == "InterviewKit")
-    assert (interviewkit.low, interviewkit.high) == (30, 40) and interviewkit.words > 0
+    # InterviewKit sits in slot 2 of the master (after the placeholder): 40-50 words.
+    interviewkit = next(p for p in report.projects if p.index == 1)
+    assert (interviewkit.low, interviewkit.high) == (40, 50) and interviewkit.words > 0
     assert not report.ok
 
     good = compliant_cv()
     assert check_draft(good, read_content(good), ctx).problems == []
 
 
-def test_draft_that_cannot_be_written_is_a_problem(ctx: CheckContext) -> None:
+def test_removing_a_project_moves_the_next_one_up(ctx: CheckContext) -> None:
     doc = compliant_cv()
     content = read_content(doc)
     content.projects[0].removed = True
     report = check_draft(doc, content, ctx)
-    assert any("InterviewKit" in p for p in report.problems)
+    # MediBot moves into slot 1, which needs 50-60 words.
+    assert [(p.index, p.low, p.high) for p in report.projects] == [(1, 50, 60)]
+    assert any("must be 50-60" in p for p in report.problems)
+
+
+def test_draft_that_cannot_be_written_is_a_problem(ctx: CheckContext) -> None:
+    doc = compliant_cv()
+    content = read_content(doc)
+    content.skills[0].label = "Renamed"
+    report = check_draft(doc, content, ctx)
+    assert any("Skill categories stay" in p for p in report.problems)
 
 
 # ---------- rewrite and chat ----------
@@ -198,7 +208,7 @@ def test_draft_that_cannot_be_written_is_a_problem(ctx: CheckContext) -> None:
 def test_field_rules_give_the_word_budget_and_taken_verbs(context: CvContext) -> None:
     content = read_content(compliant_cv())
     rule = field_rules(content, "project.0.bullet.0")
-    assert "30-40 words" in rule and "taken:" in rule
+    assert "50-60 words" in rule and "taken:" in rule
     assert "skill category" in field_rules(content, "skill.0")
 
 
@@ -263,7 +273,8 @@ def test_rewrite_retries_when_every_option_fails(
 def test_chat_refuses_locked_fields(
     fake_claude: FakeClaude, ctx: CheckContext, context: CvContext
 ) -> None:
-    locked = {"reply": "Done.", "edits": [{"field": "project.0.name", "text": "InterviewKit Pro"}]}
+    languages = f"skill.{len(read_content(compliant_cv()).skills) - 1}"
+    locked = {"reply": "Done.", "edits": [{"field": languages, "text": "German (C2)"}]}
     good = {
         "reply": "Moved PyTorch first.",
         "edits": [{"field": "project.0.tech", "text": "PyTorch, NLP"}],
@@ -376,7 +387,7 @@ def editor(engine: Any, session: Session, tmp_path: Path, context: CvContext) ->
 def test_opening_records_the_agent_version(editor: Editor) -> None:
     state = editor.client.get(editor.url()).json()
     assert state["version"]["number"] == 1 and state["version"]["source"] == "agent"
-    assert state["content"]["projects"][0]["kind"] == "InterviewKit"
+    assert state["content"]["projects"][0]["kind"] == "project"
     assert state["checks"]["problems"] == []
     versions = editor.client.get(editor.url("/versions")).json()
     assert [v["number"] for v in versions] == [1]
@@ -421,9 +432,9 @@ def test_nothing_changed_or_locked_change_is_refused(editor: Editor) -> None:
     content = editor.client.get(editor.url()).json()["content"]
     res = editor.client.put(editor.url(), json={"content": content})
     assert res.status_code == 422 and "Nothing changed" in res.json()["detail"]
-    content["projects"][1]["name"] = "MediBot Pro"
+    content["skills"][-1]["items"] = "German (C2)"
     res = editor.client.put(editor.url(), json={"content": content})
-    assert res.status_code == 422 and "keeps its name" in res.json()["detail"]
+    assert res.status_code == 422 and "personal detail" in res.json()["detail"]
 
 
 def test_not_editable_while_running_or_before_tailoring(editor: Editor, session: Session) -> None:
@@ -445,9 +456,8 @@ def test_rewrite_returns_checked_options(editor: Editor) -> None:
     option = res.json()["options"][0]
     assert option["text"].startswith("Adapted") and option["check"]["verb"] == "adapted"
     assert editor.rewrites[0].instruction == "stronger verb"
-    res = editor.client.post(
-        editor.url("/rewrite"), json={"field": "project.0.name", "content": content}
-    )
+    languages = f"skill.{len(content['skills']) - 1}"
+    res = editor.client.post(editor.url("/rewrite"), json={"field": languages, "content": content})
     assert res.status_code == 422
 
 

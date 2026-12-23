@@ -6,9 +6,10 @@ if it appears here or in the user's answers for that job.
 
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.tools.latex.rules import PLACEHOLDER, kind_of_name
 
@@ -17,10 +18,28 @@ class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
-class Metric(_Strict):
-    value: str = Field(min_length=1, description="As written, e.g. '0.23', '100+', '97.4%'.")
-    unit: str | None = None
-    context: str = Field(min_length=1, description="What the number measures.")
+def fold_legacy(data: Any) -> Any:
+    """Older files list `metrics`, `claims` and `details` separately: join them into one
+    `description`, one point per line, so nothing is lost."""
+    if not isinstance(data, dict) or not {"metrics", "claims", "details"} & data.keys():
+        return data
+    data = dict(data)
+    lines = [data["description"].strip()] if data.get("description") else []
+    lines += [f"- {str(c).strip()}" for c in data.pop("claims", None) or []]
+    for m in data.pop("metrics", None) or []:
+        unit = f" {m['unit']}" if m.get("unit") else ""
+        lines.append(f"- {str(m['context']).strip()}: {m['value']}{unit}")
+    details = data.pop("details", None)
+    if details and str(details).strip():
+        lines.append(str(details).strip())
+    data["description"] = "\n".join(lines) or None
+    return data
+
+
+_DESCRIPTION = (
+    "What you did, in your own words: points (one per line) or paragraphs. Every number "
+    "and tool written here counts as a fact."
+)
 
 
 class Person(_Strict):
@@ -46,27 +65,27 @@ class Experience(_Strict):
     dates: str
     location: str
     tools: list[str]
-    metrics: list[Metric] = []
-    claims: list[str] = []
-    details: str | None = Field(
-        default=None,
-        description="More about it in your own words; numbers and tools here count as facts.",
-    )
+    description: str | None = Field(default=None, description=_DESCRIPTION)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _fold(cls, data: Any) -> Any:
+        return fold_legacy(data)
 
 
 class Project(_Strict):
     id: str
     name: str
     source_file: str | None = Field(
-        default=None, description="File name in cv/projects/, or None if it comes from the CV."
+        default=None, description="Older setups: its description file in cv/projects/."
     )
     tools: list[str]
-    metrics: list[Metric] = []
-    claims: list[str] = []
-    details: str | None = Field(
-        default=None,
-        description="More about it in your own words; numbers and tools here count as facts.",
-    )
+    description: str | None = Field(default=None, description=_DESCRIPTION)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _fold(cls, data: Any) -> Any:
+        return fold_legacy(data)
 
     @field_validator("name")
     @classmethod
@@ -129,11 +148,6 @@ class Facts(_Strict):
         tools |= {s for items in self.skills.values() for s in items}
         return tools
 
-    def all_metric_values(self) -> set[str]:
-        return {m.value for e in self.experience for m in e.metrics} | {
-            m.value for p in self.projects for m in p.metrics
-        }
-
 
 def load_facts(path: Path) -> Facts:
     with path.open(encoding="utf-8") as fh:
@@ -151,3 +165,16 @@ def missing_projects(facts: Facts, projects_dir: Path) -> list[Path]:
         for path in projects_dir.glob("*.md")
         if path.name not in known and not path.name.startswith(("_", "."))
     )
+
+
+def with_project_files(facts: Facts, projects_dir: Path) -> Facts:
+    """Older setups kept a project's description in cv/projects/<file>.md: use that text
+    as the description when facts.yaml has none, so it shows and counts as a fact."""
+    projects = []
+    for project in facts.projects:
+        path = projects_dir / project.source_file if project.source_file else None
+        if not project.description and path is not None and path.is_file():
+            text = path.read_text(encoding="utf-8").strip()
+            project = project.model_copy(update={"description": text or None})
+        projects.append(project)
+    return facts.model_copy(update={"projects": projects})

@@ -20,7 +20,7 @@ Their current master CV, as text (current wording and layout of content):
 {{cv_text}}
 CV>>>
 
-Their project bank for slot 1 (real projects, besides {{locked_projects}}):
+Their real projects (the full facts for each are in the [projects:...] lines above):
 
 <<<PROJECTS
 {{projects}}
@@ -41,11 +41,11 @@ JD>>>
    - "missing": nothing in the facts supports it. "evidence" is empty.
    - Judge only from the facts. A skill that sounds likely for an AI engineer is still "missing" if no fact shows it.
 
-2. slot1: choose the project from the project bank that best covers the JD's skills that the experience and the fixed projects ({{locked_projects}}) do not already cover. Use its project_id. If the bank is empty or nothing fits, use null and explain.
+2. projects: choose up to {{slot_count}} projects from the list above for the CV's project slots, best match first. Pick the ones whose facts cover the most of the JD's required skills, together with the experience, and say in "reason" which JD skills each one covers. Pinned projects ({{pinned_projects}}) are always picked. Pick fewer, or none, when the other projects do not fit the job: an empty slot is removed and its space goes to experience and skills.
 
 3. cvrole: a role line for the CV header that matches the JD title only if it honestly fits their profile (e.g. "Machine Learning Engineer"), else null to keep the CV's current role line.
 
-4. suggested_edits: concrete changes for the tailoring step. "target" is "cvrole", "slot1", or one reference of type experience:, projects: or skills:. "change" says what to reword, reorder or emphasise. "evidence" cites the facts that make it true. Never suggest adding anything the facts do not support.
+4. suggested_edits: concrete changes for the tailoring step. "target" is "cvrole" or one reference of type experience:, projects: or skills:. "change" says what to reword, reorder or emphasise. "evidence" cites the facts that make it true. Never suggest adding anything the facts do not support.
 
 5. questions: at most {{max_questions}} short questions to {{first_name}}, only where their answer could honestly change the CV: a missing or partial required skill they might have without it being in the facts, or a number a bullet needs. Ask for something concrete and checkable ("Have you used Docker in a project? Which one, and what did you run in it?"). Do not ask about things the facts already answer. "why" says what the answer would change. "skill" names the JD skill, or null.
 
@@ -56,7 +56,7 @@ Answer with exactly one JSON object and nothing else:
 {
   "summary": "string",
   "skills": [{"skill": "string", "kind": "required" or "preferred", "status": "matched" or "partial" or "missing", "evidence": ["ref"], "note": "string or null"}],
-  "slot1": {"project_id": "string or null", "reason": "string"},
+  "projects": [{"project_id": "string", "reason": "string"}],
   "cvrole": "string or null",
   "suggested_edits": [{"target": "string", "change": "string", "evidence": ["ref"]}],
   "questions": [{"question": "string", "why": "string", "skill": "string or null"}]

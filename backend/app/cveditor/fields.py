@@ -15,7 +15,6 @@ from collections.abc import Iterator
 from pydantic import BaseModel, Field
 
 from app.agent.tailor import FIXED_SKILL_LABELS, to_latex
-from app.profile import get_profile
 from app.tools.latex.rules import project_kind
 from app.tools.latex.texdoc import TexDocument, TexEditError
 from app.tools.latex.text import latex_to_plain
@@ -24,17 +23,12 @@ _HIGHLIGHT_CMD = r"\highlight{"
 _MARKER = re.compile(r"\*\*(.+?)\*\*")
 
 
-def locked_projects() -> frozenset[str]:
-    """Names of the projects that always stay on the CV (from the profile)."""
-    return frozenset(get_profile().locked_names)
-
-
 class ProjectFields(BaseModel):
-    kind: str = ""  # JD-specific, placeholder or a locked project's name (set by the server)
+    kind: str = ""  # 'project' or 'placeholder' (set by the server)
     name: str
     tech: str
     bullets: list[str]
-    removed: bool = False  # only slot 1 (JD-specific or placeholder) may be removed
+    removed: bool = False  # any project may be removed; the slots below move up
 
 
 class ExperienceFields(BaseModel):
@@ -118,6 +112,11 @@ def plain(text: str) -> str:
 
 def highlight_count(text: str) -> int:
     return len(_MARKER.findall(text))
+
+
+def slot_position(content: CvContent, index: int) -> int:
+    """The CV position of project `index` once the removed projects before it are gone."""
+    return sum(1 for p in content.projects[:index] if not p.removed)
 
 
 def _project_name(raw: str) -> str:
@@ -214,16 +213,10 @@ def apply_content(doc: TexDocument, content: CvContent) -> TexDocument:
         out = out.with_skill_items(doc.skills[i].arg(0), [to_latex(x) for x in _items(new_s.items)])
 
     removed: list[int] = []
-    locked_names = locked_projects()
     for i, (new_p, old_p) in enumerate(zip(content.projects, current.projects, strict=True)):
-        locked = old_p.kind in locked_names
         if new_p.removed:
-            if locked:
-                raise TexEditError(f"{old_p.kind} is always on the CV; it cannot be removed.")
             removed.append(i)
             continue
-        if locked and not _same(new_p.name, old_p.name):
-            raise TexEditError(f"The {old_p.kind} project keeps its name.")
         name = None
         if not _same(new_p.name, old_p.name):
             comma = "," if doc.projects[i].arg(0).rstrip().endswith(",") else ""
@@ -246,12 +239,10 @@ def apply_content(doc: TexDocument, content: CvContent) -> TexDocument:
 def field_texts(content: CvContent) -> Iterator[tuple[str, str]]:
     """(key, text) for every editable field, in CV order. Removed projects are skipped."""
     yield "role", content.role
-    locked_names = locked_projects()
     for i, p in enumerate(content.projects):
         if p.removed:
             continue
-        if p.kind not in locked_names:
-            yield f"project.{i}.name", p.name
+        yield f"project.{i}.name", p.name
         yield f"project.{i}.tech", p.tech
         for j, b in enumerate(p.bullets):
             yield f"project.{i}.bullet.{j}", b
@@ -274,8 +265,6 @@ def field_label(content: CvContent, key: str) -> str:
         return f"Skills: {content.skills[index].label}"
     if parts[0] == "project":
         owner = content.projects[index].name.split(":")[0].split(" ")[0] or f"Project {index + 1}"
-        if content.projects[index].kind == "JD-specific":
-            owner = f"Slot 1 ({content.projects[index].name[:40]})"
     else:
         exp = content.experiences[index]
         owner = f"{exp.role}, {exp.org}"

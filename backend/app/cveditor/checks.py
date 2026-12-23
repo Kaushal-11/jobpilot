@@ -17,17 +17,17 @@ from app.cveditor.fields import (
     apply_content,
     field_texts,
     highlight_count,
-    locked_projects,
     plain,
     read_content,
+    slot_position,
 )
 from app.models import Language
-from app.profile import get_profile
 from app.tools.latex.rules import (
     BANNED_WORDS,
     DASHES,
     FILLER_WORDS,
     NUMBER,
+    PLACEHOLDER,
     PROPER_NOUN_EXCEPTIONS,
     Severity,
     bullet_word_range,
@@ -209,16 +209,16 @@ def _bullet_words(content: CvContent, key: str) -> tuple[int, int] | None:
     """The per-bullet word range of a project bullet's project, if it has one."""
     if not key.startswith("project."):
         return None
-    return bullet_word_range(content.projects[int(key.split(".")[1])].kind)
+    return bullet_word_range(slot_position(content, int(key.split(".")[1])))
 
 
 def project_words(content: CvContent) -> list[ProjectWords]:
     out: list[ProjectWords] = []
-    limits = word_limits()
     for i, p in enumerate(content.projects):
-        if p.removed or p.kind not in limits:
+        limits = word_limits(slot_position(content, i))
+        if p.removed or limits is None or p.kind == PLACEHOLDER:
             continue
-        low, high = limits[p.kind]
+        low, high = limits
         words = sum(count_words(plain(b)) for b in p.bullets if b.strip())
         out.append(ProjectWords(index=i, kind=p.kind, words=words, low=low, high=high))
     return out
@@ -243,8 +243,6 @@ def check_draft(current: TexDocument, content: CvContent, ctx: CheckContext) -> 
     highlights = sum(highlight_count(t) for k, t in field_texts(content) if _is_bullet(k))
     if highlights > MAX_HIGHLIGHTS:
         warnings.append(f"{highlights} highlights; keep it to {MAX_HIGHLIGHTS} or fewer.")
-    if any(p.removed and p.kind in locked_projects() for p in content.projects):
-        problems.append(f"{get_profile().locked_list()} always stay on the CV.")
     field_errors = sum(1 for c in fields.values() for i in c.issues if i.severity == Severity.ERROR)
     return CheckReport(
         fields=fields,

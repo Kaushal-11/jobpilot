@@ -7,12 +7,6 @@ import type { CvCheckReport, CvContent, CvFieldCheck, DiffChunk } from './types'
 export const cvKey = (jobId: number) => ['cv', jobId] as const
 export const chatKey = (jobId: number) => ['cv', jobId, 'chat'] as const
 
-/** Locked projects (from the user's profile) keep their slot and name. The server
- *  sets `kind` to the project's name for them, else 'JD-specific' or 'placeholder'. */
-export function isLockedProject(kind: string): boolean {
-  return kind !== 'JD-specific' && kind !== 'placeholder'
-}
-
 export const CV_SOURCE_LABEL = {
   agent: 'Agent',
   manual: 'Your edit',
@@ -26,7 +20,7 @@ export function fieldTexts(content: CvContent): [string, string][] {
   const out: [string, string][] = [['role', content.role]]
   content.projects.forEach((p, i) => {
     if (p.removed) return
-    if (!isLockedProject(p.kind)) out.push([`project.${i}.name`, p.name])
+    out.push([`project.${i}.name`, p.name])
     out.push([`project.${i}.tech`, p.tech])
     p.bullets.forEach((b, j) => out.push([`project.${i}.bullet.${j}`, b]))
   })
@@ -69,10 +63,7 @@ export function fieldLabel(content: CvContent, key: string): string {
   let owner: string
   if (kind === 'project') {
     const p = content.projects[index]
-    owner =
-      p?.kind === 'JD-specific' || p?.kind === 'placeholder'
-        ? `Slot 1 (${p.name.slice(0, 40)})`
-        : (p?.name.split(/[ :]/)[0] ?? `Project ${index + 1}`)
+    owner = p?.name.split(/[ :]/)[0] || `Project ${index + 1}`
   } else {
     const e = content.experiences[index]
     owner = e ? `${e.role}, ${e.org}` : `Experience ${index + 1}`

@@ -174,7 +174,7 @@ def run_tailoring(
             current = replace(inputs, feedback=tuple(problems), previous=cv)
             continue
 
-        facts = fact_check(cv, source, inputs.language)
+        facts = fact_check(cv, source, inputs.language, inputs.projects())
         problems, warnings = _check_attempt(master, doc, facts)
         doc.save(tex_path, protected_dir=master_dir)
         problems += check_support_files(master_dir, job_dir, SUPPORT_FILES)

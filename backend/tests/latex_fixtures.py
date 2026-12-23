@@ -18,11 +18,14 @@ CONTENT_FILE_DE = get_profile().cv_file_de or CONTENT_FILE
 MASTER_TEX = MASTER_DIR / CONTENT_FILE
 MASTER_FILES: tuple[str, ...] = (CONTENT_FILE, FORMAT_FILE, PHOTO_FILE)
 
+# Slot 1 (50-60 words in two bullets) and slot 2 (40-50 words) of the example profile.
 INTERVIEWKIT_BULLETS = [
     "Built an AI interview platform with LLM question generation, resume parsing and"
-    " ATS-score prediction for 3 interview stages.",
+    " ATS-score prediction for 3 interview stages, split into 6 Flask and FastAPI"
+    " microservices on Docker Compose.",
     "Layered facial-expression and speech analytics onto post-interview review, reaching"
-    r" 70\% accuracy in confidence and tone detection for recorded mock interviews.",
+    r" 70\% accuracy in confidence and tone detection for recorded mock interviews across"
+    " 7 distinct facial expression states.",
 ]
 MEDIBOT_BULLETS = [
     "Launched a voice-interactive healthcare assistant in 5+ Indian languages that served"

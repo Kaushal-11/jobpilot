@@ -1,18 +1,19 @@
 """Gap analysis: compare the JD with the user's facts, then ask about real unknowns.
 
 Claude classifies every JD skill (matched / partial / missing) with fact references as
-evidence, picks the slot 1 project, suggests edits and writes questions. Code then
-checks what Pydantic cannot: every extracted skill is classified exactly once, every
-reference exists, matched skills have evidence, and the slot 1 project is real. The
+evidence, picks the projects for the CV's project slots (best match first), suggests
+edits and writes questions. Code then checks what Pydantic cannot: every extracted skill
+is classified exactly once, every reference exists, matched skills have evidence, and
+the picked projects are real, distinct and fit the slots. The
 match score is computed in code from the verdicts, so it is reproducible.
 """
 
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.agent.cv_context import (
     CvContext,
@@ -25,6 +26,7 @@ from app.agent.cv_context import (
 from app.agent.schemas import JobExtract
 from app.llm.claude import run_structured
 from app.llm.prompts import load_prompt
+from app.profile import get_profile
 
 MAX_QUESTIONS = 6
 REQUIRED_WEIGHT = 0.8
@@ -46,8 +48,12 @@ class SkillVerdict(BaseModel):
     note: str | None = Field(default=None, max_length=400)
 
 
-class Slot1(BaseModel):
-    project_id: str | None = None
+class ProjectPick(BaseModel):
+    """A project for one of the CV's project slots, in slot order."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    project_id: str
     reason: Text
 
 
@@ -74,7 +80,7 @@ class GapReport(BaseModel):
 
     summary: Text
     skills: list[SkillVerdict]
-    slot1: Slot1
+    projects: list[ProjectPick] = Field(max_length=10)
     cvrole: str | None = Field(default=None, max_length=120)
     suggested_edits: list[SuggestedEdit] = Field(default=[], max_length=15)
     questions: list[Question] = Field(default=[], max_length=MAX_QUESTIONS)
@@ -85,6 +91,16 @@ class StoredGapReport(GapReport):
 
     match_score: int = Field(ge=0, le=100)
     warnings: list[str] = []
+    # Reports saved before project slots chose only slot 1: tailoring then picks itself.
+    auto_pick: bool = False
+
+    @model_validator(mode="before")
+    @classmethod
+    def _before_slots(cls, data: Any) -> Any:
+        if isinstance(data, dict) and "projects" not in data:
+            data = {k: v for k, v in data.items() if k != "slot1"}
+            data.update(projects=[], auto_pick=True)
+        return data
 
 
 # ---------- checks done in code ----------
@@ -98,8 +114,9 @@ def check_report(
     report: GapReport,
     extract: JobExtract,
     refs: set[str],
-    project_ids: set[str],
+    projects: dict[str, str],
 ) -> None:
+    """`projects` maps each real project's id to its name."""
     """Raise ValueError listing every problem, so one retry can fix them all."""
     problems: list[str] = []
 
@@ -126,17 +143,13 @@ def check_report(
         elif count > 1:
             problems.append(f"skills: '{original}' ({kind}) is classified {count} times")
 
-    if report.slot1.project_id is not None and report.slot1.project_id not in project_ids:
-        allowed = sorted(project_ids) or "none (use null)"
-        problems.append(
-            f"slot1: project_id '{report.slot1.project_id}' does not exist; allowed: {allowed}"
-        )
+    problems += _project_problems(report.projects, projects)
 
     edit_targets = {"cvrole"} | {
         r for r in refs if r.startswith(("experience:", "projects:", "skills:"))
     }
     for edit in report.suggested_edits:
-        if edit.target not in edit_targets and not edit.target.startswith("slot1"):
+        if edit.target not in edit_targets:
             problems.append(f"suggested_edits: target '{edit.target}' is not editable")
         bad = [r for r in edit.evidence if r not in refs]
         if bad:
@@ -144,6 +157,26 @@ def check_report(
 
     if problems:
         raise ValueError("Gap report problems:\n- " + "\n- ".join(problems))
+
+
+def _project_problems(picks: Sequence[ProjectPick], projects: dict[str, str]) -> list[str]:
+    profile = get_profile()
+    ids = [p.project_id for p in picks]
+    problems = [
+        f"projects: project_id '{i}' does not exist; allowed: {sorted(projects) or 'none'}"
+        for i in ids
+        if i not in projects
+    ]
+    if len(set(ids)) != len(ids):
+        problems.append("projects: each project may be picked only once")
+    if len(ids) > profile.slot_count:
+        problems.append(f"projects: pick at most {profile.slot_count}")
+    picked = " ".join(projects.get(i, "") for i in ids)
+    for pinned in profile.pinned_projects:
+        exists = any(pinned in name for name in projects.values())
+        if exists and pinned not in picked:
+            problems.append(f"projects: {pinned} must be one of the picked projects")
+    return problems
 
 
 # ---------- score ----------
@@ -203,17 +236,17 @@ def build_prompt(inputs: GapInputs) -> str:
         skills_to_classify=_skill_list(extract),
         facts=render_catalog(inputs.catalog()),
         cv_text=inputs.context.cv_text,
-        projects=render_projects(inputs.context.projects),
+        projects=render_projects(inputs.context.facts),
         max_questions=str(MAX_QUESTIONS),
     )
 
 
 def analyze_gaps(inputs: GapInputs) -> GapReport:
     refs = {fact.ref for fact in inputs.catalog()}
-    project_ids = {p.id for p in inputs.context.projects}
+    projects = {p.id: p.name for p in inputs.context.facts.projects}
 
     def check(report: GapReport) -> None:
-        check_report(report, inputs.extract, refs, project_ids)
+        check_report(report, inputs.extract, refs, projects)
 
     return run_structured(
         "gap_analysis", build_prompt(inputs), GapReport, allowed_tools=(), check=check
@@ -221,24 +254,22 @@ def analyze_gaps(inputs: GapInputs) -> GapReport:
 
 
 def finalize(report: GapReport, context: CvContext) -> StoredGapReport:
-    """Add the score and code-side warnings. Without project files, slot 1 is removed."""
+    """Add the score and code-side warnings."""
     warnings: list[str] = []
-    slot1 = report.slot1
-    if not context.projects:
-        slot1 = Slot1(
-            project_id=None,
-            reason="cv/projects/ is empty, so slot 1 is removed and its space goes to "
-            "experience bullets and skills.",
+    if not context.facts.projects:
+        warnings.append("No projects in facts.yaml: every project slot will be removed.")
+    elif len(report.projects) < get_profile().slot_count:
+        warnings.append(
+            f"Only {len(report.projects)} project(s) fit this job; the empty project slots "
+            "are removed and their space goes to experience bullets and skills."
         )
-        warnings.append("No projects in cv/projects/: slot 1 will be removed.")
     if context.uncovered_projects:
         warnings.append(
-            "Project files without facts in facts.yaml (their claims cannot be fact-checked): "
-            + ", ".join(context.uncovered_projects)
+            "Project files in cv/projects/ that no project in facts.yaml uses (add them on "
+            "the Knowledge page): " + ", ".join(context.uncovered_projects)
         )
     return StoredGapReport(
-        **report.model_dump(exclude={"slot1"}),
-        slot1=slot1,
+        **report.model_dump(),
         match_score=match_score(report.skills),
         warnings=warnings,
     )

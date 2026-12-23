@@ -91,7 +91,6 @@ def run_one(path: Path, out: Path) -> dict[str, Any]:
 
     language = extract.language
     master = TexDocument.from_file(settings.master_cv_dir / content_file_for(language))
-    slot1 = next((p for p in context.projects if p.id == gap.slot1.project_id), None)
     tailor_inputs = TailorInputs(
         language=language,
         jd_text=jd,
@@ -100,7 +99,6 @@ def run_one(path: Path, out: Path) -> dict[str, Any]:
         context=context,
         answers=(),
         master=master,
-        slot1_project=slot1,
     )
     job_dir = out / path.stem
     tailored = timed(

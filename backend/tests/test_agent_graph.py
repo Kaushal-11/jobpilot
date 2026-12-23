@@ -72,7 +72,7 @@ class Steps:
         self.gmail_requests = []
         self.hunter_client = FakeHunterClient()
         self.context = CvContext(
-            facts=load_facts(get_settings().facts_path), cv_text="(master CV text)", projects=()
+            facts=load_facts(get_settings().facts_path), cv_text="(master CV text)"
         )
 
     def analyze(self, inputs: GapInputs) -> GapReport:
@@ -496,8 +496,8 @@ def test_gap_report_score_and_questions_are_saved(
     # required 3.5/4 * 80 + preferred 1/3 * 20 = 76.7
     assert job.match_score == 77
     assert job.gap_report["match_score"] == 77
-    assert job.gap_report["slot1"]["project_id"] is None
-    assert any("slot 1 will be removed" in w for w in job.gap_report["warnings"])
+    assert [p["project_id"] for p in job.gap_report["projects"]] == ["interviewkit", "medibot"]
+    assert any("Only 2 project(s) fit" in w for w in job.gap_report["warnings"])
 
     answers = _answers(engine, job_id)
     assert [a.skill for a in answers] == ["ONNX", "TensorRT"]

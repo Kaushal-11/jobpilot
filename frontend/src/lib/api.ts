@@ -6,6 +6,8 @@ import type {
   CvChatMessage,
   Facts,
   FactsState,
+  OrganizeKind,
+  Organized,
   CvCheckReport,
   CvContent,
   CvRewriteOption,
@@ -92,9 +94,9 @@ export function duplicateJobId(error: unknown): number | null {
 
 export const api = {
   facts: () => apiFetch<FactsState>('/facts'),
-  saveFacts: (facts: Facts, projectFiles: Record<string, string>) =>
-    send<FactsState>('PUT', '/facts', { facts, project_files: projectFiles }),
-  saveFactsYaml: (text: string) => send<FactsState>('PUT', '/facts/yaml', { text }),
+  saveFacts: (facts: Facts) => send<FactsState>('PUT', '/facts', { facts }),
+  organize: (text: string, kind: OrganizeKind, title: string) =>
+    send<Organized>('POST', '/facts/organize', { text, kind, title }),
   jobs: () => apiFetch<Job[]>('/jobs?limit=500'),
   job: (id: number) => apiFetch<Job>(`/jobs/${id}`),
   events: (id: number) => apiFetch<JobEvent[]>(`/jobs/${id}/events`),

@@ -1,4 +1,4 @@
-# JobPilot profile: whose CV this is and which projects always stay on it.
+# JobPilot profile: whose CV this is and how its project slots are filled.
 # This is the example profile (a made-up person). Copy examples/ with
 # `python scripts/init_profile.py`, then edit cv/profile.yaml for yourself.
 
@@ -8,21 +8,22 @@ name: Alex Example
 cv_file: Alex_Example_CV.tex
 cv_file_de: Alex_Example_Lebenslauf.tex
 
-# Slot 1 is filled per job from cv/projects/: words across its two bullets.
-jd_project_words: [50, 60]
-
-# Real projects that stay on every CV (in CV order) and are rewritten per job.
-# `name` must appear in the project's \project{...} name. Optional: `bullets`
+# The CV's project slots, best match first: one per \project entry in the master CV.
+# For each job the agent picks the projects from facts.yaml that best match it and
+# fills the slots in order; empty slots are removed. Optional per slot: `bullets`
 # (exact count) and `bullet_words` (about this many words per bullet).
-locked_projects:
-  - name: InterviewKit
-    words: [30, 40]
+project_slots:
+  - words: [50, 60]
+    bullets: 2
+  - words: [40, 50]
+  - words: [30, 40]
     bullets: 2
     bullet_words: [18, 20]
-  - name: MediBot
-    words: [40, 50]
 
-# A project in the master CV that only holds the slot-1 layout and must never be
-# used as a real project. Leave the list empty if you have none.
+# Project names that must be on every CV. Leave empty to let the agent choose.
+pinned_projects: []
+
+# A project in the master CV that only holds a slot's layout and must never be used as
+# a real project. Leave the list empty if you have none.
 placeholder_markers:
   - AgentOps Gateway

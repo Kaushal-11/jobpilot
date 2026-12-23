@@ -70,8 +70,8 @@ def test_shared_rule_files_carry_the_hard_rules() -> None:
     rules = get_profile().project_rules()
     marker = get_profile().placeholder_markers[0]
     assert f"The {marker} project in the master CV is a placeholder" in rules
-    for name in get_profile().locked_names:
-        assert name in rules
+    assert f"Up to {get_profile().slot_count}" not in rules  # written as a word
+    assert "Up to three project slots" in rules and "slot 1 50-60 words" in rules
 
 
 # ---------- intake ----------

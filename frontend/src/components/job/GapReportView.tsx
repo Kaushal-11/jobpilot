@@ -28,11 +28,7 @@ export function GapReportView({ report }: { report: GapReport }) {
               CV role line: <span className="text-ink-200">{report.cvrole}</span>
             </p>
           )}
-          <p className="mt-1 text-xs text-ink-400">
-            Project slot 1:{' '}
-            <span className="text-ink-200">{report.slot1.project_id ?? 'removed'}</span> ·{' '}
-            {report.slot1.reason}
-          </p>
+          <ProjectPicks report={report} />
         </div>
       </div>
 
@@ -95,5 +91,35 @@ export function GapReportView({ report }: { report: GapReport }) {
         </div>
       )}
     </div>
+  )
+}
+
+/** The projects picked for the CV's slots, best match first. */
+function ProjectPicks({ report }: { report: GapReport }) {
+  if (!report.projects) {
+    // Reports from before project slots chose only slot 1.
+    if (!report.slot1) return null
+    return (
+      <p className="mt-1 text-xs text-ink-400">
+        Project slot 1: <span className="text-ink-200">{report.slot1.project_id ?? 'removed'}</span>{' '}
+        · {report.slot1.reason}
+      </p>
+    )
+  }
+  if (report.projects.length === 0) {
+    return (
+      <p className="mt-1 text-xs text-ink-400">
+        Projects: none fit this job, so the CV leaves them out.
+      </p>
+    )
+  }
+  return (
+    <ol className="mt-1 space-y-0.5 text-xs text-ink-400">
+      {report.projects.map((p, i) => (
+        <li key={p.project_id}>
+          Slot {i + 1}: <span className="text-ink-200">{p.project_id}</span> · {p.reason}
+        </li>
+      ))}
+    </ol>
   )
 }

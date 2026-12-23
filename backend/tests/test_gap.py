@@ -12,17 +12,16 @@ from app.agent.cv_context import (
     CvContext,
     FactsNotConfirmedError,
     KnownAnswer,
-    ProjectFile,
     cv_plain_text,
     fact_catalog,
     load_cv_context,
-    load_project_files,
     render_projects,
 )
 from app.agent.gap import (
     GapInputs,
     GapReport,
     SkillVerdict,
+    StoredGapReport,
     analyze_gaps,
     build_prompt,
     check_report,
@@ -32,7 +31,7 @@ from app.agent.gap import (
 from app.agent.schemas import JobExtract
 from app.config import Settings, get_settings
 from app.llm.claude import ClaudeOutputInvalid
-from app.tools.facts import load_facts
+from app.tools.facts import load_facts, with_project_files
 from app.tools.latex.texdoc import TexDocument
 from tests.claude_fakes import FakeClaude, cli_json
 from tests.jd_samples import EXTRACT_EN, GAP_EN, JD_EN
@@ -43,9 +42,7 @@ MASTER_CV = SETTINGS.master_cv_dir / "Alex_Example_CV.tex"
 
 @pytest.fixture
 def context() -> CvContext:
-    return CvContext(
-        facts=load_facts(SETTINGS.facts_path), cv_text="(cv)", projects=(), uncovered_projects=()
-    )
+    return CvContext(facts=load_facts(SETTINGS.facts_path), cv_text="(cv)")
 
 
 @pytest.fixture
@@ -101,14 +98,23 @@ def test_cv_plain_text_drops_placeholder() -> None:
     assert "\\" not in text  # no LaTeX left
 
 
-def test_project_files_are_read_fresh(tmp_path: Path) -> None:
-    assert load_project_files(tmp_path / "missing") == []
-    (tmp_path / "speech-search.md").write_text("# Speech search\nWhisper + FAISS", "utf-8")
-    (tmp_path / "_template.md").write_text("ignore me", "utf-8")
-    projects = load_project_files(tmp_path)
-    assert [p.id for p in projects] == ["speech-search"]
-    assert "project_id: speech-search" in render_projects(projects)
-    assert "slot 1 must be removed" in render_projects([])
+def test_project_bank_comes_from_the_facts(context: CvContext) -> None:
+    text = render_projects(context.facts)
+    assert "project_id: interviewkit | InterviewKit AI-Based Interview System" in text
+    assert "project_id: medibot" in text and "AgentOps" not in text
+    empty = context.facts.model_copy(update={"projects": []})
+    assert "every project slot is removed" in render_projects(empty)
+
+
+def test_old_project_files_fill_an_empty_description(tmp_path: Path) -> None:
+    (tmp_path / "speech-search.md").write_text("Built 3 search indexes with FAISS.", "utf-8")
+    facts = load_facts(SETTINGS.facts_path)
+    project = facts.projects[0].model_copy(
+        update={"source_file": "speech-search.md", "description": None}
+    )
+    facts = facts.model_copy(update={"projects": [project]})
+    ctx_facts = with_project_files(facts, tmp_path)
+    assert ctx_facts.projects[0].description == "Built 3 search indexes with FAISS."
 
 
 def test_load_context_reports_uncovered_projects(tmp_path: Path) -> None:
@@ -132,18 +138,27 @@ def test_load_context_refuses_unconfirmed_facts(tmp_path: Path) -> None:
 
 
 def test_sample_report_passes(context: CvContext, extract: JobExtract) -> None:
-    check_report(GapReport.model_validate(GAP_EN), extract, _refs(context), set())
+    check_report(
+        GapReport.model_validate(GAP_EN),
+        extract,
+        _refs(context),
+        _names({"interviewkit", "medibot"}),
+    )
 
 
 def _problems(
     report: Mapping[str, object],
     extract: JobExtract,
     refs: set[str],
-    ids: AbstractSet[str] = frozenset(),
+    ids: AbstractSet[str] = frozenset({"interviewkit", "medibot"}),
 ) -> str:
     with pytest.raises(ValueError) as info:
-        check_report(GapReport.model_validate(report), extract, refs, set(ids))
+        check_report(GapReport.model_validate(report), extract, refs, _names(ids))
     return str(info.value)
+
+
+def _names(ids: AbstractSet[str]) -> dict[str, str]:
+    return {i: i.title() for i in ids}
 
 
 def test_unclassified_duplicate_and_unknown_skills(context: CvContext, extract: JobExtract) -> None:
@@ -180,18 +195,35 @@ def test_evidence_must_exist_and_matched_needs_evidence(
     assert "'Whisper fine-tuning' is matched but has no evidence" in text
 
 
-def test_slot1_must_be_a_real_project(context: CvContext, extract: JobExtract) -> None:
-    report = {**GAP_EN, "slot1": {"project_id": "agentops-gateway", "reason": "fits"}}
-    text = _problems(report, extract, _refs(context), {"speech-search"})
-    assert "project_id 'agentops-gateway' does not exist" in text
+def test_picked_projects_must_be_real_distinct_and_fit(
+    context: CvContext, extract: JobExtract
+) -> None:
+    pick = {"project_id": "agentops-gateway", "reason": "fits"}
+    assert "project_id 'agentops-gateway' does not exist" in _problems(
+        {**GAP_EN, "projects": [pick]}, extract, _refs(context)
+    )
+    twice = {"project_id": "medibot", "reason": "x"}
+    assert "picked only once" in _problems(
+        {**GAP_EN, "projects": [twice, twice]}, extract, _refs(context)
+    )
+    four = [{"project_id": i, "reason": "x"} for i in ("a", "b", "c", "d")]
+    assert "pick at most 3" in _problems(
+        {**GAP_EN, "projects": four}, extract, _refs(context), {"a", "b", "c", "d"}
+    )
     check_report(
-        GapReport.model_validate(
-            {**GAP_EN, "slot1": {"project_id": "speech-search", "reason": "x"}}
-        ),
+        GapReport.model_validate(GAP_EN),
         extract,
         _refs(context),
-        {"speech-search"},
+        _names({"interviewkit", "medibot"}),
     )
+    check_report(GapReport.model_validate({**GAP_EN, "projects": []}), extract, _refs(context), {})
+
+
+def test_stored_report_before_slots_lets_tailoring_pick() -> None:
+    old: dict[str, object] = {k: v for k, v in GAP_EN.items() if k != "projects"}
+    old["slot1"] = {"project_id": None, "reason": "The project bank is empty."}
+    stored = StoredGapReport.model_validate({**old, "match_score": 50})
+    assert stored.projects == [] and stored.auto_pick
 
 
 def test_edit_targets_and_evidence(context: CvContext, extract: JobExtract) -> None:
@@ -236,23 +268,17 @@ def test_match_score(verdicts: list[SkillVerdict], score: int) -> None:
     assert match_score(verdicts) == score
 
 
-def test_finalize_forces_slot1_removal_without_projects(context: CvContext) -> None:
-    report = GapReport.model_validate(
-        {**GAP_EN, "slot1": {"project_id": "speech-search", "reason": "best fit"}}
-    )
-    stored = finalize(report, context)
-    assert stored.slot1.project_id is None
-    assert "cv/projects/ is empty" in stored.slot1.reason
-    assert stored.match_score == 77
+def test_finalize_scores_and_warns_about_empty_slots(context: CvContext) -> None:
+    stored = finalize(GapReport.model_validate(GAP_EN), context)
+    assert stored.match_score == 77 and not stored.auto_pick
+    assert any("Only 2 project(s) fit" in w for w in stored.warnings)
+    no_projects = CvContext(facts=context.facts.model_copy(update={"projects": []}), cv_text="")
+    stored = finalize(GapReport.model_validate({**GAP_EN, "projects": []}), no_projects)
+    assert any("No projects in facts.yaml" in w for w in stored.warnings)
 
 
 def test_finalize_warns_about_uncovered_projects(context: CvContext) -> None:
-    ctx = CvContext(
-        facts=context.facts,
-        cv_text="",
-        projects=(ProjectFile("speech-search", "speech-search.md", "x"),),
-        uncovered_projects=("speech-search.md",),
-    )
+    ctx = CvContext(facts=context.facts, cv_text="", uncovered_projects=("speech-search.md",))
     stored = finalize(GapReport.model_validate(GAP_EN), ctx)
     assert any("speech-search.md" in w for w in stored.warnings)
 
@@ -266,7 +292,7 @@ def test_prompt_contains_everything(context: CvContext, extract: JobExtract) -> 
     assert "[experience:speech-lab]" in prompt
     assert '"skill": "Whisper fine-tuning"' in prompt
     assert "No invented facts" in prompt  # resume rules included
-    assert "slot 1 must be removed" in prompt
+    assert "project_id: medibot" in prompt and "up to 3 projects" in prompt
     assert "Lumora Audio GmbH" in prompt
     assert "{{" not in prompt
 

@@ -30,6 +30,7 @@ from app.config import get_settings
 from app.db import get_session, get_session_factory, make_engine
 from app.main import create_app
 from app.models import Job, JobCreate
+from app.profile import get_profile
 from app.services.ba_search import BaSearchDeps
 from app.services.jobs import create_job
 from app.watchlist.targets import Match, TargetRules, Targets
@@ -70,6 +71,7 @@ def example_facts_copy(folder: Path) -> FactsFiles:
         facts=folder / "cv" / "facts.yaml",
         projects=folder / "cv" / "projects",
         backups=folder / "cv" / "facts.backups",
+        master_cv=get_settings().master_cv_dir / get_profile().cv_file,  # read only
     )
     if not files.facts.is_file():
         source = get_settings().cv_dir

@@ -11,7 +11,8 @@ def test_master_cv_violations_are_found() -> None:
     errors = _summary([v for v in violations if v.severity is Severity.ERROR])
     assert errors == {
         ("placeholder", "project 'AgentOps Gateway: Monitored MCP Agent Service'"),
-        ("word-limit", "project 'MediBot Personalized Medical Chatbot'"),
+        # Slot 2 (InterviewKit, by position) needs 40-50 words.
+        ("word-limit", "project 'InterviewKit AI-Based Interview System'"),
         ("has-number", "project 'InterviewKit AI-Based Interview System', bullet 1"),
         ("has-number", "experience 'Research Intern', bullet 1"),
         ("has-number", "experience 'Research Intern', bullet 2"),
@@ -26,7 +27,7 @@ def test_compliant_cv_passes_every_rule() -> None:
 
 def test_project_kinds() -> None:
     kinds = [project_kind(p) for p in master_doc().projects]
-    assert kinds == ["placeholder", "InterviewKit", "MediBot"]
+    assert kinds == ["placeholder", "project", "project"]
 
 
 def test_repeated_verb() -> None:
@@ -56,9 +57,11 @@ def test_jd_project_rules() -> None:
     assert "Has 1 bullets; needs 2." in messages
 
 
-def test_missing_required_projects() -> None:
-    doc = compliant_cv().without_project(1)
-    assert any(v.message == "The MediBot project is missing." for v in check_resume(doc))
+def test_limits_follow_the_slot_position() -> None:
+    """Removing slot 1 moves MediBot up into slot 1, which needs 50-60 words."""
+    doc = compliant_cv().without_project(0)
+    messages = [v.message for v in check_resume(doc)]
+    assert any("must be 50-60" in m for m in messages)
 
 
 def test_writing_rules() -> None:

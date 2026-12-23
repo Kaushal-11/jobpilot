@@ -256,14 +256,14 @@ describe('CV editor helpers', () => {
     role: 'AI Engineer',
     projects: [
       {
-        kind: 'JD-specific',
+        kind: 'project',
         name: 'Speech Search',
         tech: 'Python',
         bullets: ['Built 3 indexes'],
         removed: false,
       },
       {
-        kind: 'InterviewKit',
+        kind: 'project',
         name: 'InterviewKit AI',
         tech: 'NLP',
         bullets: ['Ran 5 tests'],
@@ -286,13 +286,14 @@ describe('CV editor helpers', () => {
     ],
   }
 
-  it('lists editable fields like the backend and skips locked ones', () => {
+  it('lists editable fields like the backend and skips the locked skill line', () => {
     const keys = fieldTexts(content).map(([k]) => k)
     expect(keys).toEqual([
       'role',
       'project.0.name',
       'project.0.tech',
       'project.0.bullet.0',
+      'project.1.name',
       'project.1.tech',
       'project.1.bullet.0',
       'experience.0.tech',
@@ -300,16 +301,16 @@ describe('CV editor helpers', () => {
       'skill.0',
     ])
     expect(fieldLabel(content, 'project.1.bullet.0')).toBe('InterviewKit, bullet 1')
-    expect(fieldLabel(content, 'project.0.name')).toBe('Slot 1 (Speech Search), name')
+    expect(fieldLabel(content, 'project.0.name')).toBe('Speech, name')
     expect(fieldLabel(content, 'experience.0.tech')).toBe('Intern, Speech Lab, tech line')
   })
 
-  it('sets one field and refuses locked ones', () => {
+  it('sets one field and refuses the locked skill line', () => {
     const next = setField(content, 'experience.0.bullet.0', 'Trained 2 models')
     expect(next.experiences[0].bullets[0]).toBe('Trained 2 models')
     expect(content.experiences[0].bullets[0]).toBe('Tuned 2 models')
     expect(setField(content, 'skill.1', 'German')).toBe(content)
-    expect(setField(content, 'project.1.name', 'X')).toBe(content)
+    expect(setField(content, 'project.1.name', 'X').projects[1].name).toBe('X')
   })
 
   it('diffs words', () => {

@@ -25,10 +25,7 @@ export function timeAgo(iso: string, now: number = Date.now()): string {
   return 'just now'
 }
 
-export function formatTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
-}
-
+/** '22 Dec, 12:34'. */
 export function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString('en-GB', {
     day: 'numeric',

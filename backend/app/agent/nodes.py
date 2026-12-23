@@ -346,7 +346,6 @@ def make_nodes(deps: AgentDeps) -> dict[str, NodeFn]:
                 raise fail_step(session, job, "tailor", str(exc)) from exc
 
             gap = StoredGapReport.model_validate(job.gap_report)
-            slot1 = next((p for p in context.projects if p.id == gap.slot1.project_id), None)
             inputs = TailorInputs(
                 language=language,
                 jd_text=job.jd_text,
@@ -355,7 +354,6 @@ def make_nodes(deps: AgentDeps) -> dict[str, NodeFn]:
                 context=context,
                 answers=known_answers(session, job_id),
                 master=master,
-                slot1_project=slot1,
             )
             job_dir = deps.output_root / job_folder_name(job_id, job.company, job.role)
 

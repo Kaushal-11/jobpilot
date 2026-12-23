@@ -1,26 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BookOpen, Code2, FolderGit2, Lock, Plus, Save, StickyNote, Trash2, X } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { FolderGit2, Lock, Plus, Save, StickyNote, Trash2, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useBlocker } from 'react-router'
 import { toast } from 'sonner'
-import { TagInput } from '../components/filters/TagInput'
-import { EntryFields } from '../components/knowledge/EntryFields'
+import { AchievementList } from '../components/knowledge/AchievementList'
+import { DescriptionField, EntryFields } from '../components/knowledge/EntryFields'
+import { OrganizeDialog } from '../components/knowledge/OrganizeDialog'
+import { ProfileEditor } from '../components/knowledge/ProfileEditor'
+import { SkillsEditor } from '../components/knowledge/SkillsEditor'
 import { Button } from '../components/ui/button'
 import { ConfirmDialog } from '../components/ui/confirm'
-import {
-  Badge,
-  EmptyState,
-  ErrorState,
-  Input,
-  Panel,
-  Skeleton,
-  Textarea,
-} from '../components/ui/misc'
+import { Badge, EmptyState, ErrorState, Input, Panel, Skeleton } from '../components/ui/misc'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
 import { errorMessage } from '../hooks/useJobs'
 import { api } from '../lib/api'
-import { cleanFacts, newProject, slugify, uniqueId } from '../lib/knowledge'
-import type { FactProject, Facts, FactsState } from '../lib/types'
+import { cleanFacts, draftProblems, newProject, slugify, uniqueId } from '../lib/knowledge'
+import type { FactNote, FactProject, Facts, FactsState } from '../lib/types'
 
 const FACTS_KEY = ['facts'] as const
 
@@ -43,7 +38,7 @@ export function KnowledgePage() {
       {query.isError && (
         <ErrorState message={errorMessage(query.error)} onRetry={() => void query.refetch()} />
       )}
-      {query.data && <Editor key={query.data.yaml} state={query.data} />}
+      {query.data && <Editor key={query.dataUpdatedAt} state={query.data} />}
     </div>
   )
 }
@@ -51,41 +46,28 @@ export function KnowledgePage() {
 function Editor({ state }: { state: FactsState }) {
   const client = useQueryClient()
   const [draft, setDraft] = useState<Facts>(state.facts)
-  const [files, setFiles] = useState<Record<string, string>>(state.project_files)
-  const [yamlText, setYamlText] = useState(state.yaml)
+  const dirty = JSON.stringify(draft) !== JSON.stringify(state.facts)
+  const problems = draftProblems(draft)
 
-  const changedFiles = useMemo(
-    () =>
-      Object.fromEntries(Object.entries(files).filter(([n, t]) => state.project_files[n] !== t)),
-    [files, state.project_files],
-  )
-  const formDirty =
-    JSON.stringify(draft) !== JSON.stringify(state.facts) || Object.keys(changedFiles).length > 0
-  const yamlDirty = yamlText !== state.yaml
-
-  const saved = (next: FactsState) => {
-    client.setQueryData(FACTS_KEY, next) // remounts the editor with the saved state
-    toast.success('Saved. The next run uses these facts.')
-  }
   const save = useMutation({
-    mutationFn: () => api.saveFacts(cleanFacts(draft), changedFiles),
-    onSuccess: saved,
-    onError: (e) => toast.error(errorMessage(e)),
-  })
-  const saveYaml = useMutation({
-    mutationFn: () => api.saveFactsYaml(yamlText),
-    onSuccess: saved,
+    mutationFn: () => api.saveFacts(cleanFacts(draft)),
+    onSuccess: (next) => {
+      client.setQueryData(FACTS_KEY, next) // remounts the editor with the saved state
+      toast.success('Saved. The next run uses these facts.')
+    },
     onError: (e) => toast.error(errorMessage(e)),
   })
 
   useEffect(() => {
-    if (!formDirty && !yamlDirty) return
+    if (!dirty) return
     const onUnload = (e: BeforeUnloadEvent) => e.preventDefault()
     window.addEventListener('beforeunload', onUnload)
     return () => window.removeEventListener('beforeunload', onUnload)
-  }, [formDirty, yamlDirty])
-  const blocker = useBlocker((formDirty || yamlDirty) && !save.isPending && !saveYaml.isPending)
+  }, [dirty])
+  const blocker = useBlocker(dirty && !save.isPending)
 
+  const set = <K extends keyof Facts>(key: K, value: Facts[K]) =>
+    setDraft((d) => ({ ...d, [key]: value }))
   const setProject = (i: number, next: FactProject) =>
     setDraft((d) => ({ ...d, projects: d.projects.map((p, j) => (j === i ? next : p)) }))
 
@@ -97,14 +79,15 @@ function Editor({ state }: { state: FactsState }) {
           {state.facts.experience.length} roles
         </span>
         {state.uncovered.length > 0 && (
-          <Badge tone="warn">No facts yet for {state.uncovered.join(', ')}</Badge>
+          <Badge tone="warn">Not used yet: cv/projects/{state.uncovered.join(', ')}</Badge>
         )}
-        {formDirty && <Badge tone="cue">Unsaved</Badge>}
+        {problems.length > 0 && <span className="text-xs text-rose-300">{problems[0]}</span>}
+        {dirty && <Badge tone="cue">Unsaved</Badge>}
         <Button
           variant="primary"
           size="sm"
           className="ml-auto"
-          disabled={!formDirty || yamlDirty}
+          disabled={!dirty || problems.length > 0}
           loading={save.isPending}
           onClick={() => save.mutate()}
         >
@@ -112,32 +95,33 @@ function Editor({ state }: { state: FactsState }) {
         </Button>
       </div>
 
-      <Tabs defaultValue="skills">
+      <Tabs defaultValue="projects">
         <TabsList>
+          <TabsTrigger value="profile">Profile</TabsTrigger>
           <TabsTrigger value="skills">Skills</TabsTrigger>
           <TabsTrigger value="experience">Experience</TabsTrigger>
           <TabsTrigger value="projects">Projects</TabsTrigger>
+          <TabsTrigger value="certifications">Certifications</TabsTrigger>
+          <TabsTrigger value="hackathons">Hackathons</TabsTrigger>
+          <TabsTrigger value="publications">Publications</TabsTrigger>
           <TabsTrigger value="notes">More about me</TabsTrigger>
-          <TabsTrigger value="yaml">Advanced (YAML)</TabsTrigger>
         </TabsList>
 
+        <TabsContent value="profile">
+          <ProfileEditor
+            person={draft.person}
+            education={draft.education}
+            onPerson={(person) => set('person', person)}
+            onEducation={(education) => set('education', education)}
+          />
+        </TabsContent>
+
         <TabsContent value="skills">
-          <Panel className="space-y-5 p-5">
-            <p className="text-xs text-ink-500">
-              The categories match the skill lines of your CV, so their names stay fixed. List
-              everything you can honestly claim; each job's CV picks the relevant ones.
-            </p>
-            {Object.entries(draft.skills).map(([label, items]) => (
-              <TagInput
-                key={label}
-                label={label}
-                value={items}
-                onChange={(next) =>
-                  setDraft((d) => ({ ...d, skills: { ...d.skills, [label]: next } }))
-                }
-              />
-            ))}
-          </Panel>
+          <SkillsEditor
+            skills={draft.skills}
+            cvLabels={state.cv_skill_labels}
+            onChange={(skills) => set('skills', skills)}
+          />
         </TabsContent>
 
         <TabsContent value="experience" className="space-y-4">
@@ -150,7 +134,8 @@ function Editor({ state }: { state: FactsState }) {
                 </p>
               </div>
               <EntryFields
-                label={exp.role}
+                label={`${exp.role}, ${exp.org}`}
+                kind="experience"
                 value={exp}
                 onChange={(next) =>
                   setDraft((d) => ({
@@ -165,27 +150,22 @@ function Editor({ state }: { state: FactsState }) {
 
         <TabsContent value="projects" className="space-y-4">
           <AddProject
-            onAdd={(name) => {
-              const project = newProject(name, draft)
-              setDraft((d) => ({ ...d, projects: [...d.projects, project] }))
-              setFiles((f) => ({ ...f, [project.source_file!]: `# ${project.name}\n\n` }))
-            }}
+            onAdd={(name) =>
+              setDraft((d) => ({ ...d, projects: [...d.projects, newProject(name, d)] }))
+            }
           />
+          {draft.projects.length === 0 && (
+            <EmptyState title="No projects yet">
+              <span className="text-xs text-ink-500">
+                Without projects, every CV leaves out its project section.
+              </span>
+            </EmptyState>
+          )}
           {draft.projects.map((project, i) => (
             <ProjectCard
               key={project.id}
               project={project}
-              locked={state.locked.includes(project.name)}
-              description={project.source_file ? files[project.source_file] : undefined}
               onChange={(next) => setProject(i, next)}
-              onDescription={(text) =>
-                project.source_file && setFiles((f) => ({ ...f, [project.source_file!]: text }))
-              }
-              onAddDescription={() => {
-                const file = `${project.id}.md`
-                setProject(i, { ...project, source_file: file })
-                setFiles((f) => ({ ...f, [file]: f[file] ?? `# ${project.name}\n\n` }))
-              }}
               onRemove={() =>
                 setDraft((d) => ({ ...d, projects: d.projects.filter((_, j) => j !== i) }))
               }
@@ -193,49 +173,36 @@ function Editor({ state }: { state: FactsState }) {
           ))}
         </TabsContent>
 
-        <TabsContent value="notes">
-          <Notes draft={draft} setDraft={setDraft} />
+        <TabsContent value="certifications">
+          <AchievementList
+            noun="certification"
+            hint="Courses and certificates. They print on your CV as they are."
+            items={draft.certifications ?? []}
+            onChange={(items) => set('certifications', items)}
+          />
         </TabsContent>
 
-        <TabsContent value="yaml">
-          <Panel className="space-y-3 p-5">
-            <p className="text-xs text-ink-500">
-              The whole facts.yaml, for sections without a form (personal details, education,
-              certifications, publications, hackathons). It is checked before saving, and the old
-              file is kept as a backup in cv/facts.backups/.
-            </p>
-            {formDirty && (
-              <p className="text-xs text-cue-300">
-                Save or undo the form changes first; this editor shows the saved file.
-              </p>
-            )}
-            <Textarea
-              aria-label="facts.yaml"
-              className="min-h-[60vh] font-mono text-xs"
-              spellCheck={false}
-              value={yamlText}
-              onChange={(e) => setYamlText(e.target.value)}
-            />
-            <div className="flex justify-end gap-2">
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={!yamlDirty}
-                onClick={() => setYamlText(state.yaml)}
-              >
-                Undo
-              </Button>
-              <Button
-                size="sm"
-                variant="primary"
-                disabled={!yamlDirty || formDirty}
-                loading={saveYaml.isPending}
-                onClick={() => saveYaml.mutate()}
-              >
-                <Save aria-hidden /> Save YAML
-              </Button>
-            </div>
-          </Panel>
+        <TabsContent value="hackathons">
+          <AchievementList
+            noun="hackathon"
+            hint="Hackathons and competitions, with your result."
+            items={draft.hackathons ?? []}
+            onChange={(items) => set('hackathons', items)}
+          />
+        </TabsContent>
+
+        <TabsContent value="publications">
+          <AchievementList
+            noun="publication"
+            hint="Papers and preprints, with a link or DOI."
+            items={draft.publications ?? []}
+            withDoi
+            onChange={(items) => set('publications', items)}
+          />
+        </TabsContent>
+
+        <TabsContent value="notes">
+          <Notes notes={draft.notes ?? []} onChange={(notes) => set('notes', notes)} />
         </TabsContent>
       </Tabs>
 
@@ -280,8 +247,8 @@ function AddProject({ onAdd }: { onAdd: (name: string) => void }) {
         </Button>
       </form>
       <p className="mt-2 text-xs text-ink-500">
-        New projects can fill the job-specific project slot. Their description is saved in
-        cv/projects/ and helps the agent pick the best one for each job.
+        For each job the agent picks the 3 projects that match it best and fills your CV's project
+        slots with them, best match first. Describe each project fully so it can choose well.
       </p>
     </Panel>
   )
@@ -289,82 +256,39 @@ function AddProject({ onAdd }: { onAdd: (name: string) => void }) {
 
 function ProjectCard({
   project,
-  locked,
-  description,
   onChange,
-  onDescription,
-  onAddDescription,
   onRemove,
 }: {
   project: FactProject
-  locked: boolean
-  description: string | undefined
   onChange: (next: FactProject) => void
-  onDescription: (text: string) => void
-  onAddDescription: () => void
   onRemove: () => void
 }) {
   const [confirming, setConfirming] = useState(false)
   return (
     <Panel className="p-5">
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        {locked ? (
-          <h2 className="font-display text-base font-semibold text-ink-50">{project.name}</h2>
-        ) : (
-          <Input
-            aria-label={`Name of ${project.name}`}
-            className="max-w-md font-medium"
-            value={project.name}
-            onChange={(e) => onChange({ ...project, name: e.target.value })}
-          />
-        )}
-        {locked && (
-          <Badge>
-            <Lock className="size-3" aria-hidden /> on every CV
-          </Badge>
-        )}
-        {!locked && (
-          <Button
-            size="icon"
-            variant="ghost"
-            className="ml-auto"
-            aria-label={`Remove ${project.name}`}
-            onClick={() => setConfirming(true)}
-          >
-            <Trash2 aria-hidden />
-          </Button>
-        )}
+        <Input
+          aria-label={`Name of ${project.name || 'project'}`}
+          className="max-w-md font-medium"
+          value={project.name}
+          onChange={(e) => onChange({ ...project, name: e.target.value })}
+        />
+        <Button
+          size="icon"
+          variant="ghost"
+          className="ml-auto"
+          aria-label={`Remove ${project.name}`}
+          onClick={() => setConfirming(true)}
+        >
+          <Trash2 aria-hidden />
+        </Button>
       </div>
-      <EntryFields label={project.name} value={project} onChange={onChange} />
-      {!locked && (
-        <div className="mt-5">
-          {description !== undefined ? (
-            <label className="block">
-              <span className="text-sm font-medium text-ink-100">Description</span>
-              <span className="mt-0.5 block text-xs text-ink-500">
-                Markdown, saved as cv/projects/{project.source_file}. What it is, how it works, the
-                stack and results.
-              </span>
-              <Textarea
-                aria-label={`${project.name} description`}
-                className="mt-2 font-mono text-xs"
-                rows={8}
-                value={description}
-                onChange={(e) => onDescription(e.target.value)}
-              />
-            </label>
-          ) : (
-            <Button size="sm" variant="ghost" onClick={onAddDescription}>
-              <BookOpen aria-hidden /> Add a description file
-            </Button>
-          )}
-        </div>
-      )}
+      <EntryFields label={project.name} kind="project" value={project} onChange={onChange} />
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
         title={`Remove ${project.name}?`}
-        description="Its facts are removed when you save. A description file moves to cv/facts.backups/."
+        description="Its facts are removed when you save, and later CVs can no longer use it."
         confirmLabel="Remove"
         danger
         onConfirm={() => {
@@ -376,10 +300,11 @@ function ProjectCard({
   )
 }
 
-function Notes({ draft, setDraft }: { draft: Facts; setDraft: (fn: (d: Facts) => Facts) => void }) {
-  const notes = draft.notes ?? []
-  const setNotes = (fn: (n: typeof notes) => typeof notes) =>
-    setDraft((d) => ({ ...d, notes: fn(d.notes ?? []) }))
+function Notes({ notes, onChange }: { notes: FactNote[]; onChange: (next: FactNote[]) => void }) {
+  const [organizing, setOrganizing] = useState<number | null>(null)
+  const setNote = (i: number, patch: Partial<FactNote>) =>
+    onChange(notes.map((x, j) => (j === i ? { ...x, ...patch } : x)))
+  const current = organizing === null ? undefined : notes[organizing]
   return (
     <div className="space-y-4">
       <p className="text-xs text-ink-500">
@@ -392,45 +317,42 @@ function Notes({ draft, setDraft }: { draft: Facts; setDraft: (fn: (d: Facts) =>
         </EmptyState>
       )}
       {notes.map((note, i) => (
-        <Panel key={note.id} className="space-y-2 p-4">
+        <Panel key={note.id} className="space-y-3 p-4">
           <div className="flex items-center gap-2">
             <StickyNote className="size-4 text-accent" aria-hidden />
             <Input
               aria-label={`Note ${i + 1} title`}
               placeholder="Title, e.g. Courses"
               value={note.title}
-              onChange={(e) =>
-                setNotes((n) => n.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))
-              }
+              onChange={(e) => setNote(i, { title: e.target.value })}
             />
             <Button
               size="icon"
               variant="ghost"
               aria-label={`Remove note ${i + 1}`}
-              onClick={() => setNotes((n) => n.filter((_, j) => j !== i))}
+              onClick={() => onChange(notes.filter((_, j) => j !== i))}
             >
               <X aria-hidden />
             </Button>
           </div>
-          <Textarea
-            aria-label={`Note ${i + 1} text`}
-            rows={4}
+          <DescriptionField
+            label={`Note ${i + 1}`}
+            heading="Text"
             value={note.text}
-            onChange={(e) =>
-              setNotes((n) => n.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))
-            }
+            onChange={(text) => setNote(i, { text })}
+            onOrganize={() => setOrganizing(i)}
           />
         </Panel>
       ))}
       <Button
         size="sm"
         onClick={() =>
-          setNotes((n) => [
-            ...n,
+          onChange([
+            ...notes,
             {
               id: uniqueId(
                 slugify('note'),
-                n.map((x) => x.id),
+                notes.map((x) => x.id),
               ),
               title: '',
               text: '',
@@ -440,9 +362,19 @@ function Notes({ draft, setDraft }: { draft: Facts; setDraft: (fn: (d: Facts) =>
       >
         <Plus aria-hidden /> Add note
       </Button>
-      <p className="flex items-center gap-1.5 text-xs text-ink-600">
-        <Code2 className="size-3" aria-hidden /> Notes are saved in facts.yaml under notes.
-      </p>
+      <OrganizeDialog
+        open={current !== undefined}
+        onOpenChange={(open) => {
+          if (!open) setOrganizing(null)
+        }}
+        text={current?.text ?? ''}
+        kind="note"
+        title={current?.title ?? ''}
+        tools={[]}
+        onApply={(text) => {
+          if (organizing !== null) setNote(organizing, { text })
+        }}
+      />
     </div>
   )
 }

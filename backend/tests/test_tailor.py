@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -26,6 +27,7 @@ from app.agent.tailor import (
     build_prompt,
     editable_skill_labels,
     fact_check,
+    project_problems,
     tailor_cv,
     to_latex,
 )
@@ -58,7 +60,7 @@ def master_de() -> TexDocument:
 
 @pytest.fixture(scope="module")
 def context() -> CvContext:
-    return CvContext(facts=load_facts(SETTINGS.facts_path), cv_text="", projects=())
+    return CvContext(facts=load_facts(SETTINGS.facts_path), cv_text="")
 
 
 @pytest.fixture(scope="module")
@@ -70,6 +72,13 @@ def gap() -> StoredGapReport:
 def source(context: CvContext, master: TexDocument, gap: StoredGapReport) -> FactSource:
     answers = (KnownAnswer(3, "Used ONNX?", "Yes, ONNX export of the RoBERTa classifier, 41 ms"),)
     return build_fact_source(fact_catalog(context.facts, answers), context, master, gap)
+
+
+SAMPLE_PROJECTS: list[dict[str, Any]] = TAILORED_EN["projects"]  # type: ignore[assignment]
+PROJECTS = {
+    "interviewkit": "InterviewKit AI-Based Interview System",
+    "medibot": "MediBot Personalized Medical Chatbot",
+}
 
 
 def _cv(**changes: object) -> TailoredCV:
@@ -174,11 +183,15 @@ def test_job_folder_name() -> None:
 def test_sample_applies_and_passes_every_check(master: TexDocument, source: FactSource) -> None:
     cv = _cv()
     doc = apply_tailoring(master, cv)
-    problems, warnings = _check_attempt(master, doc, fact_check(cv, source, EN))
+    problems, warnings = _check_attempt(master, doc, fact_check(cv, source, EN, PROJECTS))
     assert problems == []
     assert warnings == []
     assert "AgentOps" not in doc.source
-    assert len(doc.projects) == 2
+    # Two picks fill slots 1 and 2; the master's third slot is removed.
+    assert [p.title for p in doc.projects] == [
+        "InterviewKit AI-Based Interview System",
+        "MediBot Personalized Medical Chatbot",
+    ]
     assert doc.role == "Machine Learning Engineer"
     # Untouched categories and fixed fields stay byte for byte.
     assert doc.skill_items("Programming Languages") == master.skill_items("Programming Languages")
@@ -186,16 +199,35 @@ def test_sample_applies_and_passes_every_check(master: TexDocument, source: Fact
     assert texts == [[a.text for a in e.args] for e in master.of("education")]
 
 
-def test_slot1_replaces_placeholder(master: TexDocument) -> None:
-    slot1 = {
-        "name": "Speech Search",
-        "tech": ["Python", "Whisper"],
-        "bullets": [{"text": "Indexed 100 hours of audio.", "evidence": ["x"]}],
-    }
-    doc = apply_tailoring(master, _cv(slot1=slot1))
-    assert doc.projects[0].title == "Speech Search"
-    assert len(doc.projects) == 3
+def test_projects_fill_the_slots_in_order(master: TexDocument) -> None:
+    medibot, interviewkit = SAMPLE_PROJECTS[1], SAMPLE_PROJECTS[0]
+    doc = apply_tailoring(master, _cv(projects=[medibot]))
+    assert [p.title for p in doc.projects] == ["MediBot Personalized Medical Chatbot"]
+    assert doc.projects[0].arg(0).endswith(",")  # the slot's punctuation stays
     assert check_structure(master, doc) == []
+    doc = apply_tailoring(master, _cv(projects=[medibot, interviewkit, medibot]))
+    assert len(doc.projects) == 3
+    assert apply_tailoring(master, _cv(projects=[])).projects == []
+    with pytest.raises(TexEditError, match="at most 3"):
+        apply_tailoring(master, _cv(projects=[medibot] * 4))
+
+
+def test_project_checks(source: FactSource) -> None:
+    good = SAMPLE_PROJECTS
+    fake = {**good[0], "project_id": "agentops-gateway", "name": "AgentOps Gateway"}
+    renamed = {**good[1], "name": "HealthBot Chat"}
+    borrowed = {
+        **good[0],
+        "bullets": [{"text": "Fine-tuned 1 model.", "evidence": ["experience:speech-lab"]}],
+    }
+    text = "\n".join(fact_check(_cv(projects=[fake, renamed]), source, EN, PROJECTS).problems)
+    assert "project_id 'agentops-gateway' is not a project in the facts" in text
+    assert "name it 'MediBot Personalized Medical Chatbot'" in text
+    text = "\n".join(fact_check(_cv(projects=[borrowed, good[0]]), source, EN, PROJECTS).problems)
+    assert "may only use [projects:interviewkit]" in text
+    assert "the project appears twice" in text
+    german = {**good[1], "name": "MediBot Personalisierter medizinischer Chatbot"}
+    assert project_problems(_cv(projects=[german]), PROJECTS) == []
 
 
 def test_wrong_experience_count_rejected(master: TexDocument) -> None:
@@ -228,7 +260,7 @@ def test_fact_check_flags_invention_and_too_many_highlights(source: FactSource) 
     cv.experiences[0].tech.append("Kubernetes")
     cv.experiences[0].bullets[0].text = "**Simulated** a **100+** hour **corpus** with **noise**"
     cv.cvrole = "Head of AI"
-    report = fact_check(cv, source, EN)
+    report = fact_check(cv, source, EN, PROJECTS)
     text = "\n".join(report.problems)
     assert "Kubernetes" in text
     assert "Head of AI" in text
@@ -269,7 +301,8 @@ def test_prompt_contents(context: CvContext, master: TexDocument, gap: StoredGap
     assert "No invented facts" in prompt and "em dashes" in prompt  # both rule files
     assert "[experience:nimbus]" in prompt
     assert '"Machine Learning Engineer"' in prompt  # allowed role
-    assert 'set "slot1" to null' in prompt
+    assert "1. project_id interviewkit (InterviewKit AI-Based Interview System)" in prompt
+    assert "slot 1: 50-60 words as two bullets; slot 2: 40-50 words" in prompt
     assert '"Technologies & Frameworks"' in prompt
     assert "Spoken Languages" not in prompt.split("## What to write")[1]
     # The rules name AgentOps to forbid it; none of its content may appear.

@@ -3,9 +3,9 @@
 Placeholders are `{{name}}`. Two are filled automatically from shared files so every
 writing step carries the same rules: `{{writing_rules}}` (`_writing_rules.md`) and
 `{{resume_rules}}` (`_resume_rules.md`). The profile placeholders (`{{name}}`,
-`{{first_name}}`, `{{locked_projects}}`, `{{project_rules}}`) come from `cv/profile.yaml`,
-also inside the shared files. Every other placeholder must be passed in, and every value
-passed in must be used: a mismatch is a bug, so it raises.
+`{{first_name}}`, `{{slot_count}}`, `{{pinned_projects}}`, `{{project_rules}}`) come
+from `cv/profile.yaml`, also inside the shared files. Every other placeholder must be
+passed in, and every value passed in must be used: a mismatch is a bug, so it raises.
 """
 
 import re
@@ -31,7 +31,7 @@ def _read(name: str, prompts_dir: Path) -> str:
     return path.read_text(encoding="utf-8").strip()
 
 
-PROFILE_KEYS = frozenset({"name", "first_name", "locked_projects", "project_rules"})
+PROFILE_KEYS = frozenset({"name", "first_name", "slot_count", "pinned_projects", "project_rules"})
 
 
 def _profile_values() -> dict[str, str]:

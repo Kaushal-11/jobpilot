@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEvents } from '../../hooks/useJobs'
 import { STATUS_LABEL, WAITING_ON_YOU } from '../../lib/status'
 import type { JobEvent } from '../../lib/types'
-import { cn, formatDateTime, formatTime } from '../../lib/utils'
+import { cn, formatDateTime } from '../../lib/utils'
 import { ErrorState, Skeleton } from '../ui/misc'
 
 function dotClass(event: JobEvent): string {
@@ -63,10 +63,9 @@ export function Timeline({ jobId }: { jobId: number }) {
               )}
               <time
                 dateTime={event.created_at}
-                title={formatDateTime(event.created_at)}
                 className="ml-auto shrink-0 font-mono text-[11px] text-ink-500 tabular-nums"
               >
-                {formatTime(event.created_at)}
+                {formatDateTime(event.created_at)}
               </time>
             </div>
             {event.message && (

@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from app.agent.cv_context import Fact, render_catalog
 from app.agent.factcheck import FactSource, check_cited_text, check_tools
-from app.cveditor.fields import CvContent, field_label, field_texts, plain
+from app.cveditor.fields import CvContent, field_label, field_texts, plain, slot_position
 from app.llm.claude import run_structured
 from app.llm.prompts import PROMPTS_DIR, load_prompt
 from app.models import Language
@@ -122,9 +122,9 @@ def field_rules(content: CvContent, key: str) -> str:
     if parts[0] == "project":
         index, bullet = int(parts[1]), int(parts[3])
         project = content.projects[index]
-        limits = word_limits()
-        if project.kind in limits:
-            low, high = limits[project.kind]
+        limits = word_limits(slot_position(content, index))
+        if limits is not None:
+            low, high = limits
             others = sum(
                 count_words(plain(b)) for j, b in enumerate(project.bullets) if j != bullet
             )

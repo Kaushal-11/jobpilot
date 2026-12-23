@@ -136,7 +136,10 @@ export interface SkillVerdict {
 export interface GapReport {
   summary: string
   skills: SkillVerdict[]
-  slot1: { project_id: string | null; reason: string }
+  /** The projects for the CV's slots, best match first. */
+  projects?: { project_id: string; reason: string }[]
+  /** Reports from before project slots: the slot 1 pick only. */
+  slot1?: { project_id: string | null; reason: string }
   cvrole: string | null
   suggested_edits: { target: string; change: string; evidence: string[] }[]
   questions: { question: string; why: string; skill: string | null }[]
@@ -288,7 +291,7 @@ export interface FieldDiff {
 }
 
 export interface CvProject {
-  kind: string // 'JD-specific', 'placeholder' or a locked project's name
+  kind: string // 'project' or 'placeholder'
   name: string
   tech: string
   bullets: string[]
@@ -385,18 +388,11 @@ export interface CvChatMessage {
 
 // ---------- Knowledge page (cv/facts.yaml) ----------
 
-export interface FactMetric {
-  value: string
-  unit?: string | null
-  context: string
-}
-
-interface FactEntry {
+export interface FactEntry {
   id: string
   tools: string[]
-  metrics?: FactMetric[]
-  claims?: string[]
-  details?: string | null
+  /** Points (one per line) or paragraphs; numbers and tools here count as facts. */
+  description?: string | null
 }
 
 export interface FactExperience extends FactEntry {
@@ -417,20 +413,52 @@ export interface FactNote {
   text: string
 }
 
+export interface FactAchievement {
+  name: string
+  date: string
+  detail: string
+  url?: string | null
+  doi?: string | null
+}
+
+export interface FactPerson {
+  name: string
+  location: string
+  languages: Record<string, string>
+  links?: Record<string, string>
+}
+
+export interface FactEducation {
+  institution: string
+  degree: string
+  dates: string
+  grade?: string | null
+}
+
 export interface Facts {
   confirmed: boolean
   updated: string
+  person: FactPerson
+  education: FactEducation[]
   skills: Record<string, string[]>
   experience: FactExperience[]
   projects: FactProject[]
+  certifications?: FactAchievement[]
+  publications?: FactAchievement[]
+  hackathons?: FactAchievement[]
   notes?: FactNote[]
-  [section: string]: unknown
 }
 
 export interface FactsState {
   facts: Facts
-  yaml: string
-  project_files: Record<string, string>
-  locked: string[]
+  /** Skill categories that are lines on the CV: they keep their names. */
+  cv_skill_labels: string[]
   uncovered: string[]
+}
+
+export type OrganizeKind = 'experience' | 'project' | 'note'
+
+export interface Organized {
+  points: string[]
+  tools: string[]
 }

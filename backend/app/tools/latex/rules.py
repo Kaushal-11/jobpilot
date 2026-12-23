@@ -14,8 +14,7 @@ from app.tools.latex.texdoc import Bullet, Entry, TexDocument
 from app.tools.latex.text import EM_DASH, EN_DASH, count_words, first_word, latex_to_plain
 
 PLACEHOLDER = "placeholder"
-JD_SPECIFIC = "JD-specific"
-JD_PROJECT_BULLETS = 2
+PROJECT = "project"
 
 BANNED_WORDS = re.compile(
     r"\b(leverag\w*|passionate\w*|cutting[- ]edge|delv\w*|seamless\w*|robust\w*"
@@ -45,43 +44,41 @@ class Violation:
 
 
 def kind_of_name(name: str, profile: Profile | None = None) -> str:
-    """'placeholder', a locked project's name (from the profile) or 'JD-specific'."""
+    """'placeholder' for the master CV's placeholder project, else 'project'."""
     profile = profile or get_profile()
     if any(marker in name for marker in profile.placeholder_markers):
         return PLACEHOLDER
-    for locked in profile.locked_names:
-        if locked in name:
-            return locked
-    return JD_SPECIFIC
+    return PROJECT
 
 
 def project_kind(entry: Entry, profile: Profile | None = None) -> str:
-    """'placeholder', a locked project's name (from the profile) or 'JD-specific'."""
+    """'placeholder' for the master CV's placeholder project, else 'project'."""
     return kind_of_name(latex_to_plain(entry.arg(0)), profile)
 
 
-def word_limits(profile: Profile | None = None) -> dict[str, tuple[int, int]]:
-    """Kind -> (min, max) words across all bullets of the project."""
-    profile = profile or get_profile()
-    limits = {JD_SPECIFIC: profile.jd_project_words}
-    limits.update({p.name: p.words for p in profile.locked_projects})
-    return limits
+def is_pinned(name: str, profile: Profile | None = None) -> str | None:
+    """The pinned project this name belongs to, if any."""
+    return next((p for p in (profile or get_profile()).pinned_projects if p in name), None)
 
 
-def bullet_count(kind: str, profile: Profile | None = None) -> int | None:
-    """The exact number of bullets a project kind needs, if any."""
-    if kind == JD_SPECIFIC:
-        return JD_PROJECT_BULLETS
-    locked = (profile or get_profile()).locked(kind)
-    return locked.bullets if locked else None
+def word_limits(index: int, profile: Profile | None = None) -> tuple[int, int] | None:
+    """(min, max) words across all bullets of the project at a 0-based CV position."""
+    slot = (profile or get_profile()).slot(index)
+    return slot.words if slot else None
 
 
-def bullet_word_range(kind: str, profile: Profile | None = None) -> tuple[int, int] | None:
-    """'About 18-20 words' per bullet allows 17-21; None when the kind has no target."""
-    locked = (profile or get_profile()).locked(kind)
-    if locked is None or locked.bullet_words is None:
+def bullet_count(index: int, profile: Profile | None = None) -> int | None:
+    """The exact number of bullets the project at this position needs, if any."""
+    slot = (profile or get_profile()).slot(index)
+    return slot.bullets if slot else None
+
+
+def bullet_word_range(index: int, profile: Profile | None = None) -> tuple[int, int] | None:
+    """'About 18-20 words' per bullet allows 17-21; None when the slot has no target."""
+    slot = (profile or get_profile()).slot(index)
+    if slot is None or slot.bullet_words is None:
         return None
-    low, high = locked.bullet_words
+    low, high = slot.bullet_words
     return low - 1, high + 1
 
 
@@ -141,26 +138,25 @@ def _bullet_words(entry: Entry) -> list[int]:
 def check_project_slots(doc: TexDocument) -> list[Violation]:
     out: list[Violation] = []
     profile = get_profile()
-    kinds = [project_kind(p, profile) for p in doc.projects]
-    for required in profile.locked_names:
-        if required not in kinds:
-            out.append(
-                Violation("project-slots", f"The {required} project is missing.", "projects")
-            )
-    jd_slots = [i for i, k in enumerate(kinds) if k == JD_SPECIFIC]
-    if len(jd_slots) > 1:
-        out.append(Violation("project-slots", "More than one JD-specific project.", "projects"))
-    if jd_slots and jd_slots[0] != 0:
+    if len(doc.projects) > profile.slot_count:
         out.append(
-            Violation("project-slots", "The JD-specific project must be slot 1.", "projects")
+            Violation(
+                "project-slots",
+                f"{len(doc.projects)} projects; the CV has {profile.slot_count} project slots.",
+                "projects",
+            )
         )
+    names = [latex_to_plain(p.arg(0)) for p in doc.projects]
+    for pinned in profile.pinned_projects:
+        if not any(pinned in name for name in names):
+            out.append(Violation("project-slots", f"The {pinned} project is missing.", "projects"))
 
-    limits = word_limits(profile)
-    for entry, kind in zip(doc.projects, kinds, strict=True):
-        if kind not in limits:
+    for index, entry in enumerate(doc.projects):
+        limits = word_limits(index, profile)
+        if limits is None or project_kind(entry, profile) == PLACEHOLDER:
             continue
         counts = _bullet_words(entry)
-        low, high = limits[kind]
+        low, high = limits
         total = sum(counts)
         location = f"project '{entry.title}'"
         if not low <= total <= high:
@@ -169,12 +165,12 @@ def check_project_slots(doc: TexDocument) -> list[Violation]:
                     "word-limit", f"{total} words in bullets; must be {low}-{high}.", location
                 )
             )
-        needed = bullet_count(kind, profile)
+        needed = bullet_count(index, profile)
         if needed is not None and len(counts) != needed:
             out.append(
                 Violation("word-limit", f"Has {len(counts)} bullets; needs {needed}.", location)
             )
-        per_bullet = bullet_word_range(kind, profile)
+        per_bullet = bullet_word_range(index, profile)
         if per_bullet is not None:
             b_low, b_high = per_bullet
             for n, words in enumerate(counts, start=1):
