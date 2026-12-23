@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { LanguageFlag } from '../components/JobCard'
+import { PriorityPicker } from '../components/PriorityPicker'
 import { ActionBar } from '../components/job/ActionBar'
 import { ContactsView } from '../components/job/ContactsView'
 import { CvPanel } from '../components/job/CvPanel'
@@ -27,6 +28,7 @@ import {
   WAITING_ON_YOU,
 } from '../lib/status'
 import { flightNumber, SOURCE_LABEL } from '../lib/board'
+import { deadlineLabel, formatDay, jobDates } from '../lib/priority'
 import type { Job } from '../lib/types'
 import { cn, formatDateTime } from '../lib/utils'
 
@@ -82,15 +84,35 @@ function Header({ job }: { job: Job }) {
               )}
               {STATUS_LABEL[job.status]}
             </Badge>
+            <PriorityPicker job={job} />
             <span className="text-ink-500">
               {flightNumber(job.id)} · added {formatDateTime(job.created_at)} ·{' '}
               {SOURCE_LABEL[job.source]}
             </span>
           </div>
+          <JobDatesLine job={job} />
         </div>
       </div>
       <ActionBar job={job} />
     </div>
+  )
+}
+
+/** Posted, deadline and start date, when the page, search or JD gave them. */
+function JobDatesLine({ job }: { job: Job }) {
+  const dates = jobDates(job)
+  const due = dates.apply_by ? deadlineLabel(dates.apply_by) : null
+  if (!dates.posted && !dates.apply_by && !dates.start) return null
+  return (
+    <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-400">
+      {dates.posted && <span>Posted {formatDay(dates.posted)}</span>}
+      {dates.apply_by && due && (
+        <span className={cn(due.tone === 'soon' && 'font-medium text-cue-300')}>
+          Apply by {formatDay(dates.apply_by)} ({due.text})
+        </span>
+      )}
+      {dates.start && <span>Start {dates.start}</span>}
+    </p>
   )
 }
 

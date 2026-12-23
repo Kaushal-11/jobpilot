@@ -268,4 +268,22 @@ describe('Job detail', () => {
     renderRoute('/jobs/404')
     expect(await screen.findByText('Job #404 does not exist')).toBeInTheDocument()
   })
+
+  it('shows the job dates and saves a priority from the header', async () => {
+    const job = makeJob({
+      id: 9,
+      priority: null,
+      listing: { dates: { posted: '2026-12-01', apply_by: '2099-01-15', start: 'ab sofort' } },
+    })
+    const api = setup(job)
+    api.on('PATCH', '/jobs/9', { ...job, priority: 6 })
+    renderRoute('/jobs/9')
+    expect(await screen.findByText('Posted 1 Dec 2026')).toBeInTheDocument()
+    expect(screen.getByText(/Apply by 15 Jan 2099/)).toBeInTheDocument()
+    expect(screen.getByText('Start ab sofort')).toBeInTheDocument()
+    fireEvent.change(screen.getAllByLabelText(/Priority for/)[0], { target: { value: '6' } })
+    await waitFor(() =>
+      expect(api.calls).toContainEqual({ method: 'PATCH', path: '/jobs/9', body: { priority: 6 } }),
+    )
+  })
 })

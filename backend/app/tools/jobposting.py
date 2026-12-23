@@ -8,9 +8,10 @@ description. Reading it needs no Claude call and gives the exact text the employ
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
+from app.tools.dates import JobDates, lenient_dates
 from app.tools.html_text import html_to_text
 
 _LD_JSON = re.compile(
@@ -26,6 +27,7 @@ class PostingData:
     location: str | None
     description: str  # plain text
     employment_type: str | None = None
+    dates: JobDates = field(default_factory=JobDates)
 
 
 def _is_posting(node: Any) -> bool:
@@ -105,6 +107,9 @@ def find_job_posting(page_html: str) -> PostingData | None:
                 location=_place(node.get("jobLocation")),
                 description=description,
                 employment_type=_employment(node.get("employmentType")),
+                dates=lenient_dates(
+                    node.get("datePosted"), node.get("validThrough"), node.get("jobStartDate")
+                ),
             )
     return None
 
@@ -118,6 +123,7 @@ def posting_text(posting: PostingData) -> str:
             posting.company,
             f"Location: {posting.location}" if posting.location else None,
             f"Employment type: {posting.employment_type}" if posting.employment_type else None,
+            *posting.dates.header_lines(),
         )
         if line
     ]

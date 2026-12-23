@@ -12,6 +12,7 @@ from pydantic import (
 )
 
 from app.models import Language
+from app.tools.dates import JobDates
 
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 
@@ -73,6 +74,8 @@ class JobExtract(BaseModel):
     required_skills: list[str] = []
     preferred_skills: list[str] = []
     contact_hints: list[ContactHint] = []
+    # Posted, apply-by and start dates, only where the text states them.
+    dates: JobDates = Field(default_factory=JobDates)
 
     @field_validator("location")
     @classmethod

@@ -106,7 +106,7 @@ export const api = {
   files: (id: number) => apiFetch<string[]>(`/jobs/${id}/files`),
 
   createJob: (input: { url: string } | { jd_text: string }) => send<Job>('POST', '/jobs', input),
-  updateJob: (id: number, patch: { cover_letter?: string }) =>
+  updateJob: (id: number, patch: { cover_letter?: string; priority?: number | null }) =>
     send<Job>('PATCH', `/jobs/${id}`, patch),
   run: (id: number) => send<RunStarted>('POST', `/jobs/${id}/run`),
   pasteJd: (id: number, jdText: string) =>

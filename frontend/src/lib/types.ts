@@ -36,6 +36,8 @@ export interface Job {
   contacts_report: ContactsReport | null
   listing?: Listing | null
   fit?: Fit | null
+  /** Your own priority, 1 to 10. */
+  priority?: number | null
   source: JobSource
   status: JobStatus
   error_message: string | null
@@ -51,6 +53,14 @@ export interface Listing {
   snippet?: string | null
   title_cut?: boolean
   page?: { read: boolean; method?: string | null; reason?: string }
+  dates?: JobDates
+}
+
+/** Dates from the job page, the search or the JD: ISO days, start as written. */
+export interface JobDates {
+  posted?: string | null
+  apply_by?: string | null
+  start?: string | null
 }
 
 export type JobType =
@@ -121,6 +131,7 @@ export interface JdExtract {
   cover_letter_required: boolean
   required_skills: string[]
   preferred_skills: string[]
+  dates?: JobDates
 }
 
 export type SkillStatus = 'matched' | 'partial' | 'missing'

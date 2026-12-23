@@ -88,6 +88,8 @@ def prefetch_one(deps: PrefetchDeps, session: Session, job: Job, summary: Prefet
     _place_from_page(deps.targets(), job, result)
     fill_from_page(job, result)
     listing["page"] = {"read": True, "method": result.method}
+    if result.dates is not None and not result.dates.is_empty():
+        listing["dates"] = result.dates.as_json()
     job.listing = listing
     job.updated_at = utcnow()
     session.add(job)

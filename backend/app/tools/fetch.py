@@ -23,6 +23,7 @@ from app.llm.claude import run_structured
 from app.llm.prompts import load_prompt
 from app.sources import arbeitsagentur as ba
 from app.tools import browser
+from app.tools.dates import JobDates
 from app.tools.html_text import tidy
 from app.tools.jobposting import PostingData, find_job_posting, posting_text
 
@@ -46,6 +47,7 @@ class FetchResult(BaseModel):
     company: str | None = Field(default=None, max_length=200)
     location: str | None = Field(default=None, max_length=300)
     method: str | None = Field(default=None, max_length=40)
+    dates: JobDates | None = None
 
     @model_validator(mode="after")
     def _consistent(self) -> Self:
@@ -112,6 +114,7 @@ def _from_posting(posting: PostingData, method: str) -> FetchResult | None:
         company=(posting.company or "")[:200] or None,
         location=(posting.location or "")[:300] or None,
         method=method,
+        dates=None if posting.dates.is_empty() else posting.dates,
     )
 
 
@@ -139,6 +142,7 @@ def _read_ba(url: str, readers: PageReaders) -> FetchResult | None:
         company=detail.company,
         location=(detail.location or "")[:300] or None,
         method="arbeitsagentur",
+        dates=None if detail.dates.is_empty() else detail.dates,
     )
 
 

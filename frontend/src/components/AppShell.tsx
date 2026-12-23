@@ -4,6 +4,7 @@ import {
   Filter,
   Keyboard,
   LayoutGrid,
+  ListOrdered,
   Moon,
   Radar,
   Sun,
@@ -80,6 +81,10 @@ export function AppShell() {
             <NavLink to="/filters" className={navClass}>
               <Filter aria-hidden />
               <span className="hidden sm:inline">Filters</span>
+            </NavLink>
+            <NavLink to="/priorities" className={navClass}>
+              <ListOrdered aria-hidden />
+              <span className="hidden sm:inline">Priorities</span>
             </NavLink>
             <NavLink to="/knowledge" className={navClass}>
               <BookUser aria-hidden />

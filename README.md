@@ -10,7 +10,7 @@ Nothing leaves without me: every email is a Gmail draft, every LinkedIn note is 
 
 1. **Intake.** Paste a link or a job description (Ctrl+K anywhere), let n8n read my StepStone, XING, Indeed and LinkedIn alert emails, or let the watchlist and the Bundesagentur für Arbeit search find it. New jobs' pages are read in the background without a model call (schema.org job data, headless Chromium), so the board shows full titles, companies and job types.
    **Filter.** Found jobs (not pasted ones) are then filtered. Rules drop the wrong job types (full-time, apprenticeship) and roles asking for 3+ years. Claude then scores the rest in batches of 8 against my CV and a plain description of what I want, and learns from the jobs I restore or skip. Low scores go to a "Filtered out" lane with the reason and a Restore button. Settings live on the Filters page and in `data/targets.yaml`.
-2. **Extract.** Company, role, location, language, required and preferred skills, whether a cover letter is required.
+2. **Extract.** Company, role, location, language, required and preferred skills, whether a cover letter is required, and the posting date, application deadline and start date when the JD states them (job pages with schema.org data and the Bundesagentur search give these without a model call).
 3. **Gap analysis.** Each JD skill is marked matched, partial or missing against `cv/facts.yaml`, with the fact it rests on. Questions for me go to the UI and by email. **The run pauses here.**
 4. **Tailoring.** Only macro arguments in a copy of the LaTeX CV change: role line, project bullets, experience bullets, skill order. The format file is never touched.
 5. **Fact check.** Every number, tool, title and date in the new CV must cite a fact or one of my answers. Then it compiles, must fit one page, and must pass the resume rules (unique action verb per bullet, a number in every bullet, word limits). Failures go back to the tailoring step, at most twice.
@@ -18,7 +18,8 @@ Nothing leaves without me: every email is a Gmail draft, every LinkedIn note is 
 7. **Contacts.** Verified HR emails from Hunter.io and 2 to 4 relevant people with a public LinkedIn profile, each with a reason and a source link.
 8. **Drafts.** A cold email (under 110 words) becomes a Gmail draft with the CV attached; LinkedIn notes (under 280 characters) are ready to copy.
 9. **Review.** **The run pauses again.** I approve, edit, rerun a step or skip.
-10. **CV editor.** Any tailored CV can be edited field by field, with the resume rules checked as I type (unique verbs, a number per bullet, word limits, banned words, facts). Each line has a "rewrite this" button that asks Claude for up to 3 fact-checked options, and a CV chat proposes edits as diffs I apply or dismiss. Every save compiles the PDF and is kept as a version I can compare or restore. Edits change only that job's CV, never the master or `facts.yaml`.
+10. **Priorities.** A separate page lists every open job with my own 1 to 10 priority, its posting date, deadline ("in 3 days", highlighted within a week) and start date, sorted by priority, deadline or newest. The board itself stays as it is.
+11. **CV editor.** Any tailored CV can be edited field by field, with the resume rules checked as I type (unique verbs, a number per bullet, word limits, banned words, facts). Each line has a "rewrite this" button that asks Claude for up to 3 fact-checked options, and a CV chat proposes edits as diffs I apply or dismiss. Every save compiles the PDF and is kept as a version I can compare or restore. Edits change only that job's CV, never the master or `facts.yaml`.
 
 ![Job page](docs/screenshots/job.png)
 

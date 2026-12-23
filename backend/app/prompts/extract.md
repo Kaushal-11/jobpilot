@@ -13,6 +13,7 @@ Rules:
 - preferred_skills: items marked as nice to have, a plus, ideally, wünschenswert, von Vorteil.
 - If the text does not separate required from preferred, put everything in required_skills.
 - contact_hints: people or addresses named in the text for questions or applications. Include name, title, email and any team mentioned. Only what is written; never invent an email.
+- dates: only dates the text states, never guesses. posted: when the job was published, as YYYY-MM-DD. apply_by: the application deadline ("apply by", "Bewerbungsfrist", "Bewerbungsschluss", "valid through"), as YYYY-MM-DD. start: the start date as written, e.g. "01.04.2027", "April 2027", "ASAP", "ab sofort". Use null for anything not stated, and for relative dates such as "3 days ago".
 
 Answer with exactly one JSON object and nothing else, in this shape:
 
@@ -24,7 +25,8 @@ Answer with exactly one JSON object and nothing else, in this shape:
   "cover_letter_required": true or false,
   "required_skills": ["string"],
   "preferred_skills": ["string"],
-  "contact_hints": [{"name": "string or null", "title": "string or null", "email": "string or null", "note": "string or null"}]
+  "contact_hints": [{"name": "string or null", "title": "string or null", "email": "string or null", "note": "string or null"}],
+  "dates": {"posted": "YYYY-MM-DD or null", "apply_by": "YYYY-MM-DD or null", "start": "string or null"}
 }
 
 Job description:

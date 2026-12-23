@@ -19,6 +19,8 @@ from urllib.parse import quote, unquote, urlsplit
 import httpx
 from pydantic import BaseModel, Field
 
+from app.tools.dates import JobDates, lenient_dates, parse_date
+
 log = logging.getLogger("jobpilot.arbeitsagentur")
 
 BASE = "https://rest.arbeitsagentur.de/jobboerse/jobsuche-service"
@@ -54,6 +56,7 @@ class BaJob:
     company: str | None
     location: str | None
     details: list[str] = field(default_factory=list)  # job type, part time, home office
+    dates: JobDates = field(default_factory=JobDates)
 
     @property
     def url(self) -> str:
@@ -67,6 +70,7 @@ class BaDetail:
     location: str | None
     description: str
     details: list[str] = field(default_factory=list)
+    dates: JobDates = field(default_factory=JobDates)
 
 
 def job_url(ref: str) -> str:
@@ -129,6 +133,19 @@ def _place(item: dict[str, Any]) -> str | None:
     return ", ".join(unique[:3]) or None
 
 
+def _dates(item: dict[str, Any]) -> JobDates:
+    """Publication date and start date ("Eintrittsdatum"); the BA gives no deadline."""
+    start = item.get("eintrittsdatum")
+    start_date = parse_date(start)
+    if start_date is not None:
+        start = start_date.isoformat()
+    return lenient_dates(
+        item.get("aktuelleVeroeffentlichungsdatum") or item.get("veroeffentlichungsdatum"),
+        None,
+        start,
+    )
+
+
 def parse_search(data: dict[str, Any]) -> list[BaJob]:
     jobs = []
     for item in data.get("ergebnisliste") or data.get("stellenangebote") or []:
@@ -143,6 +160,7 @@ def parse_search(data: dict[str, Any]) -> list[BaJob]:
                 company=(str(item.get("firma") or item.get("arbeitgeber") or "").strip() or None),
                 location=_place(item),
                 details=_details(item),
+                dates=_dates(item),
             )
         )
     return jobs
@@ -156,6 +174,7 @@ def parse_detail(data: dict[str, Any]) -> BaDetail:
         location=_place(data),
         description=description,
         details=_details(data),
+        dates=_dates(data),
     )
 
 
@@ -234,6 +253,7 @@ def detail_text(detail: BaDetail) -> str:
             detail.company,
             f"Location: {detail.location}" if detail.location else None,
             ", ".join(detail.details) or None,
+            *detail.dates.header_lines(),
         )
         if line
     ]

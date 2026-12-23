@@ -7,6 +7,7 @@ import {
   LazyFiltersPage,
   LazyJobPage,
   LazyKnowledgePage,
+  LazyPrioritiesPage,
   LazyWatchlistPage,
 } from './pages/lazy'
 
@@ -20,6 +21,7 @@ export const routes: RouteObject[] = [
       { path: 'watchlist', element: <LazyWatchlistPage /> },
       { path: 'filters', element: <LazyFiltersPage /> },
       { path: 'knowledge', element: <LazyKnowledgePage /> },
+      { path: 'priorities', element: <LazyPrioritiesPage /> },
       {
         path: '*',
         element: (

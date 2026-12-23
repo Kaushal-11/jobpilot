@@ -45,6 +45,7 @@ class JobBase(SQLModel):
     language: Language | None = None
     cover_letter_required: bool | None = None
     match_score: int | None = Field(default=None, ge=0, le=100)
+    priority: int | None = Field(default=None, ge=1, le=10)  # the user's own, 1 to 10
 
 
 class Job(JobBase, table=True):

@@ -12,6 +12,9 @@ const FiltersPageChunk = lazy(() =>
 const KnowledgePageChunk = lazy(() =>
   import('./KnowledgePage').then((m) => ({ default: m.KnowledgePage })),
 )
+const PrioritiesPageChunk = lazy(() =>
+  import('./PrioritiesPage').then((m) => ({ default: m.PrioritiesPage })),
+)
 const CvEditorPageChunk = lazy(() =>
   import('./CvEditorPage').then((m) => ({ default: m.CvEditorPage })),
 )
@@ -53,6 +56,14 @@ export function LazyKnowledgePage() {
   return (
     <Suspense fallback={<PageSkeleton />}>
       <KnowledgePageChunk />
+    </Suspense>
+  )
+}
+
+export function LazyPrioritiesPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <PrioritiesPageChunk />
     </Suspense>
   )
 }

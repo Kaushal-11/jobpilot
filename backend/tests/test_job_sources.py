@@ -5,6 +5,7 @@ search and the background prefetch. No real network, browser or Claude."""
 import base64
 import json
 from collections.abc import Callable
+from datetime import date
 from typing import Any
 
 import httpx
@@ -21,6 +22,7 @@ from app.sources import arbeitsagentur as ba
 from app.tools.alert_cards import Provider, normalise_title, parse_alert_cards
 from app.tools.alert_links import TrackingLink
 from app.tools.browser import BrowserError, RenderedPage
+from app.tools.dates import JobDates
 from app.tools.fetch import FetchResult, PageReaders, read_job_page
 from app.tools.html_text import html_to_text
 from app.tools.jobposting import find_job_posting
@@ -790,3 +792,17 @@ def test_rendered_page_with_a_feed_needs_no_claude() -> None:
     assert (
         read.feed_url == "https://boards-api.greenhouse.io/v1/boards/lumora" and not read.postings
     )
+
+
+def test_prefetch_keeps_the_page_dates(session: Session) -> None:
+    job = _new_job(session, "https://jobs.example.com/dated", "Werkstudent KI")
+    dates = JobDates(posted=date(2026, 12, 1), apply_by=date(2027, 1, 15), start="ab sofort")
+    page = FetchResult(ok=True, jd_text=LONG, dates=dates)
+    prefetch_jobs(_prefetch(session, lambda url: page), [job.id or 0])
+    session.refresh(job)
+    assert job.listing is not None
+    assert job.listing["dates"] == {
+        "posted": "2026-12-01",
+        "apply_by": "2027-01-15",
+        "start": "ab sofort",
+    }

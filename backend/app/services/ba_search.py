@@ -56,7 +56,12 @@ def _hints(job: ba.BaJob) -> JobHints:
         role=job.title,
         company=job.company,
         location=job.location,
-        listing={"provider": "arbeitsagentur", "details": job.details, "title_cut": False},
+        listing={
+            "provider": "arbeitsagentur",
+            "details": job.details,
+            "title_cut": False,
+            **({"dates": job.dates.as_json()} if not job.dates.is_empty() else {}),
+        },
     )
 
 
