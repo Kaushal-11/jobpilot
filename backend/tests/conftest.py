@@ -3,6 +3,7 @@
 Tests never touch `data/jobpilot.db` and never call Claude or external APIs.
 """
 
+import shutil
 import subprocess
 import tempfile
 from collections.abc import Iterator
@@ -22,8 +23,10 @@ import app.services.notify as notify_mod
 import app.tools.browser as browser_mod
 from app.api.checks import alert_trigger
 from app.api.deps import link_resolver, n8n_secret, page_prefetcher, target_rules
+from app.api.facts import FactsFiles, facts_files
 from app.api.sources import ba_deps
 from app.api.watchlist import daily_path, watchlist_yaml
+from app.config import get_settings
 from app.db import get_session, get_session_factory, make_engine
 from app.main import create_app
 from app.models import Job, JobCreate
@@ -61,6 +64,22 @@ def session(engine: Engine) -> Iterator[Session]:
         yield s
 
 
+def example_facts_copy(folder: Path) -> FactsFiles:
+    """A temp copy of the example facts.yaml and project files (made once per folder)."""
+    files = FactsFiles(
+        facts=folder / "cv" / "facts.yaml",
+        projects=folder / "cv" / "projects",
+        backups=folder / "cv" / "facts.backups",
+    )
+    if not files.facts.is_file():
+        source = get_settings().cv_dir
+        files.projects.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source / "facts.yaml", files.facts)
+        for md in (source / "projects").glob("*.md"):
+            shutil.copy2(md, files.projects / md.name)
+    return files
+
+
 def override_all(app: FastAPI, engine: Engine) -> None:
     """The overrides every API test needs: the test database, no real services."""
 
@@ -79,6 +98,8 @@ def override_all(app: FastAPI, engine: Engine) -> None:
     # The once-a-day marker lives in a fresh temp folder, never in data/.
     marker = Path(tempfile.mkdtemp(prefix="jobpilot-daily-")) / "daily_runs.json"
     app.dependency_overrides[daily_path] = lambda: marker
+    # The Knowledge page edits temp copies of the example facts, never a real cv/ folder.
+    app.dependency_overrides[facts_files] = lambda: example_facts_copy(marker.parent)
     # Removing a company never edits the user's data/watchlist.yaml.
     app.dependency_overrides[watchlist_yaml] = lambda: marker.parent / "watchlist.yaml"
     # "Check now" never calls the real n8n.

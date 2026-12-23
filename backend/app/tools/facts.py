@@ -48,6 +48,10 @@ class Experience(_Strict):
     tools: list[str]
     metrics: list[Metric] = []
     claims: list[str] = []
+    details: str | None = Field(
+        default=None,
+        description="More about it in your own words; numbers and tools here count as facts.",
+    )
 
 
 class Project(_Strict):
@@ -59,6 +63,10 @@ class Project(_Strict):
     tools: list[str]
     metrics: list[Metric] = []
     claims: list[str] = []
+    details: str | None = Field(
+        default=None,
+        description="More about it in your own words; numbers and tools here count as facts.",
+    )
 
     @field_validator("name")
     @classmethod
@@ -83,6 +91,14 @@ class Achievement(_Strict):
         return value
 
 
+class Note(_Strict):
+    """Free-form knowledge that fits no other section: courses, side work, tools used..."""
+
+    id: str = Field(min_length=1, pattern=r"^[a-z0-9][a-z0-9-]*$")
+    title: str = Field(min_length=1)
+    text: str = Field(min_length=1)
+
+
 class Facts(_Strict):
     confirmed: bool = Field(description="Set to true by the user after reviewing every entry.")
     updated: date
@@ -94,12 +110,13 @@ class Facts(_Strict):
     certifications: list[Achievement] = []
     publications: list[Achievement] = []
     hackathons: list[Achievement] = []
+    notes: list[Note] = []
 
-    @field_validator("experience", "projects")
+    @field_validator("experience", "projects", "notes")
     @classmethod
     def _unique_ids(
-        cls, items: list[Experience] | list[Project]
-    ) -> list[Experience] | list[Project]:
+        cls, items: list[Experience] | list[Project] | list[Note]
+    ) -> list[Experience] | list[Project] | list[Note]:
         ids = [item.id for item in items]
         duplicates = {i for i in ids if ids.count(i) > 1}
         if duplicates:

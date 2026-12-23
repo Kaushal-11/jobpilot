@@ -1,4 +1,5 @@
 import {
+  BookUser,
   Command as CommandIcon,
   Filter,
   Keyboard,
@@ -79,6 +80,10 @@ export function AppShell() {
             <NavLink to="/filters" className={navClass}>
               <Filter aria-hidden />
               <span className="hidden sm:inline">Filters</span>
+            </NavLink>
+            <NavLink to="/knowledge" className={navClass}>
+              <BookUser aria-hidden />
+              <span className="hidden sm:inline">Knowledge</span>
             </NavLink>
           </nav>
           <div className="ml-auto flex items-center gap-3 sm:gap-4">

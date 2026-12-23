@@ -2,7 +2,13 @@ import { Link, type RouteObject } from 'react-router'
 import { AppShell } from './components/AppShell'
 import { EmptyState } from './components/ui/misc'
 import { BoardPage } from './pages/BoardPage'
-import { LazyCvEditorPage, LazyFiltersPage, LazyJobPage, LazyWatchlistPage } from './pages/lazy'
+import {
+  LazyCvEditorPage,
+  LazyFiltersPage,
+  LazyJobPage,
+  LazyKnowledgePage,
+  LazyWatchlistPage,
+} from './pages/lazy'
 
 export const routes: RouteObject[] = [
   {
@@ -13,6 +19,7 @@ export const routes: RouteObject[] = [
       { path: 'jobs/:id/cv', element: <LazyCvEditorPage /> },
       { path: 'watchlist', element: <LazyWatchlistPage /> },
       { path: 'filters', element: <LazyFiltersPage /> },
+      { path: 'knowledge', element: <LazyKnowledgePage /> },
       {
         path: '*',
         element: (

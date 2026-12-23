@@ -186,7 +186,7 @@ data/watchlist.yaml    companies to follow
 
 1. **CV.** Write your content file with the macros in `examples/cv/master/cv-format.tex` (`\cvrole`, `\project`, `\experience`, `\skill`, `\education`, ...). Layout stays in `cv-format.tex`; the agent only edits macro arguments, so the format never changes. Check it compiles to one page with `latexmk -pdf`.
 2. **Profile.** In `cv/profile.yaml` set your name and file names. `locked_projects` are the real projects that stay on every CV and get rewritten per job (with word limits); slot 1 is filled per job from `cv/projects/`. If your CV has a placeholder project for the slot-1 layout, list its name under `placeholder_markers` so its claims are never used.
-3. **Facts.** Rewrite `cv/facts.yaml` from your CV. Only what is in this file (or in your answers to the agent's questions) can appear in a tailored CV, so be complete and exact. Set `confirmed: true` when you have checked every entry.
+3. **Facts.** Rewrite `cv/facts.yaml` from your CV, or edit it on the **Knowledge** page: skills, tools, metrics, claims and free-text details per job and project, new projects with their description files, and notes for anything else (numbers and tools in details and notes count as facts). Each save is checked first and keeps the previous file in `cv/facts.backups/`. Only what is in this file (or in your answers to the agent's questions) can appear in a tailored CV, so be complete and exact. Set `confirmed: true` when you have checked every entry.
 4. **Search.** Adjust `data/targets.yaml` on the Filters page, and the watchlist on the Watchlist page.
 
 ## Responsible use

@@ -382,3 +382,55 @@ export interface CvChatMessage {
   edits: CvChatEdit[]
   created_at: string
 }
+
+// ---------- Knowledge page (cv/facts.yaml) ----------
+
+export interface FactMetric {
+  value: string
+  unit?: string | null
+  context: string
+}
+
+interface FactEntry {
+  id: string
+  tools: string[]
+  metrics?: FactMetric[]
+  claims?: string[]
+  details?: string | null
+}
+
+export interface FactExperience extends FactEntry {
+  role: string
+  org: string
+  dates: string
+  location: string
+}
+
+export interface FactProject extends FactEntry {
+  name: string
+  source_file?: string | null
+}
+
+export interface FactNote {
+  id: string
+  title: string
+  text: string
+}
+
+export interface Facts {
+  confirmed: boolean
+  updated: string
+  skills: Record<string, string[]>
+  experience: FactExperience[]
+  projects: FactProject[]
+  notes?: FactNote[]
+  [section: string]: unknown
+}
+
+export interface FactsState {
+  facts: Facts
+  yaml: string
+  project_files: Record<string, string>
+  locked: string[]
+  uncovered: string[]
+}

@@ -16,6 +16,7 @@ from app.api import (
     contacts,
     cv,
     drafts,
+    facts,
     files,
     filters,
     health,
@@ -73,6 +74,7 @@ def create_app() -> FastAPI:
         stream,
         watchlist,
         checks,
+        facts,
     ):
         api.include_router(module.router)
     app.include_router(api)

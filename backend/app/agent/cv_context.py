@@ -93,6 +93,8 @@ def fact_catalog(facts: Facts, answers: Sequence[KnownAnswer] = ()) -> list[Fact
             f"Metric: {m.value}{' ' + m.unit if m.unit else ''} ({m.context})" for m in exp.metrics
         ]
         parts += [f"Claim: {c}" for c in exp.claims]
+        if exp.details:
+            parts.append(f"Details: {exp.details.strip()}")
         catalog.append(Fact(f"experience:{exp.id}", ". ".join(parts)))
 
     for proj in facts.projects:
@@ -101,6 +103,8 @@ def fact_catalog(facts: Facts, answers: Sequence[KnownAnswer] = ()) -> list[Fact
             f"Metric: {m.value}{' ' + m.unit if m.unit else ''} ({m.context})" for m in proj.metrics
         ]
         parts += [f"Claim: {c}" for c in proj.claims]
+        if proj.details:
+            parts.append(f"Details: {proj.details.strip()}")
         catalog.append(Fact(f"projects:{proj.id}", ". ".join(parts)))
 
     for label, items in facts.skills.items():
@@ -113,6 +117,9 @@ def fact_catalog(facts: Facts, answers: Sequence[KnownAnswer] = ()) -> list[Fact
     ):
         for i, entry in enumerate(entries):
             catalog.append(Fact(f"{kind}:{i}", f"{entry.name}, {entry.date}: {entry.detail}"))
+
+    for note in facts.notes:
+        catalog.append(Fact(f"notes:{note.id}", f"{note.title}: {note.text.strip()}"))
 
     for answer in answers:
         catalog.append(
